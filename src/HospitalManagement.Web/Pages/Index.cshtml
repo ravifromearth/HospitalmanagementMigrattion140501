@@ -1,0 +1,84 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Welcome to Hospital Management System</h1>
+    <p>A modern healthcare management solution built on .NET 8</p>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title">Patients</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Access your medical records, book appointments, and manage your healthcare journey.</p>
+                <a asp-page="/Account/Register" class="btn btn-primary">Register as Patient</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title">Doctors</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Manage your appointments, patient records, and treatment plans efficiently.</p>
+                <a asp-page="/Account/Login" class="btn btn-primary">Doctor Login</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title">Admin</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">Oversee hospital operations, manage staff, and monitor overall performance.</p>
+                <a asp-page="/Account/Login" class="btn btn-primary">Admin Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">Our Departments</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center mb-3">
+                            <h6>Cardiology</h6>
+                            <p class="small">Heart and cardiovascular care</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center mb-3">
+                            <h6>Neurology</h6>
+                            <p class="small">Nervous system disorders</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center mb-3">
+                            <h6>Orthopedics</h6>
+                            <p class="small">Bone and joint care</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center mb-3">
+                            <h6>Pediatrics</h6>
+                            <p class="small">Child healthcare</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
