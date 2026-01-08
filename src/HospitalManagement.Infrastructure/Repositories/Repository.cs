@@ -4,84 +4,148 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
+using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using HospitalManagement.Domain.Interfaces;
-using HospitalManagement.Infrastructure.Data;
+using HospitalManagement.Infrastructure.Data.Scaffolded.Context;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalManagement.Infrastructure.Repositories
 {
     /// <summary>
-    /// Generic repository implementation for CRUD operations
+    /// Generic repository implementation for CRUD operations.
+    /// 
+    /// WHY CHANGED: The original repository worked directly with Domain entities against ApplicationDbContext.
+    /// Since the database schema differs from Domain entities, we now use the scaffolded HospitalDbContext
+    /// with DbModels and AutoMapper to translate between Domain entities and DbModels.
+    /// 
+    /// WHAT CHANGED:
+    /// - Uses HospitalDbContext instead of ApplicationDbContext
+    /// - Uses AutoMapper to project DbModels to Domain entities for read operations
+    /// - Uses AutoMapper to map Domain entities to DbModels for write operations
+    /// - Added TDbModel generic parameter to specify the corresponding DbModel type
+    /// 
+    /// HOW IT WORKS:
+    /// - Read operations: Query DbModels from database, project/map to Domain entities
+    /// - Write operations: Map Domain entities to DbModels, persist DbModels to database
     /// </summary>
-    /// <typeparam name="T">Entity type</typeparam>
-    public class Repository<T> : IRepository<T> where T : class
+    /// <typeparam name="TEntity">Domain entity type (used by Application layer)</typeparam>
+    /// <typeparam name="TDbModel">Scaffolded DbModel type (used by Infrastructure/Database)</typeparam>
+    public class Repository<TEntity, TDbModel> : IRepository<TEntity> 
+        where TEntity : class 
+        where TDbModel : class
     {
-        protected readonly ApplicationDbContext _context;
-        protected readonly DbSet<T> _dbSet;
+        protected readonly HospitalDbContext _context;
+        protected readonly DbSet<TDbModel> _dbSet;
+        protected readonly IMapper _mapper;
 
-        public Repository(ApplicationDbContext context)
+        public Repository(HospitalDbContext context, IMapper mapper)
         {
             _context = context;
-            _dbSet = context.Set<T>();
+            _dbSet = context.Set<TDbModel>();
+            _mapper = mapper;
         }
 
         /// <inheritdoc/>
-        public IQueryable<T> GetAll()
+        /// <summary>
+        /// Gets all entities, projecting from DbModels to Domain entities
+        /// </summary>
+        public IQueryable<TEntity> GetAll()
         {
-            return _dbSet.AsNoTracking();
+            return _dbSet.AsNoTracking().ProjectTo<TEntity>(_mapper.ConfigurationProvider);
         }
 
         /// <inheritdoc/>
-        public IQueryable<T> Find(Expression<Func<T, bool>> filter)
+        /// <summary>
+        /// Finds entities matching a filter.
+        /// Note: The filter is applied on Domain entity properties, 
+        /// so we project first then apply the filter in memory.
+        /// For performance-critical queries, consider using Dapper or direct DbModel queries.
+        /// </summary>
+        public IQueryable<TEntity> Find(Expression<Func<TEntity, bool>> filter)
         {
-            return _dbSet.Where(filter).AsNoTracking();
+            // Project to Domain entities first, then apply filter
+            // This may not be as efficient for large datasets
+            return _dbSet.AsNoTracking()
+                .ProjectTo<TEntity>(_mapper.ConfigurationProvider)
+                .Where(filter);
         }
 
         /// <inheritdoc/>
-        public async Task<T?> GetByIdAsync(object id)
+        /// <summary>
+        /// Gets an entity by its primary key ID.
+        /// Fetches DbModel, then maps to Domain entity.
+        /// </summary>
+        public async Task<TEntity?> GetByIdAsync(object id)
         {
-            return await _dbSet.FindAsync(id);
+            var dbModel = await _dbSet.FindAsync(id);
+            return dbModel != null ? _mapper.Map<TEntity>(dbModel) : null;
         }
 
         /// <inheritdoc/>
-        public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> filter)
+        /// <summary>
+        /// Gets first entity matching a filter or null.
+        /// </summary>
+        public async Task<TEntity?> FirstOrDefaultAsync(Expression<Func<TEntity, bool>> filter)
         {
-            return await _dbSet.AsNoTracking().FirstOrDefaultAsync(filter);
+            return await _dbSet.AsNoTracking()
+                .ProjectTo<TEntity>(_mapper.ConfigurationProvider)
+                .FirstOrDefaultAsync(filter);
         }
 
         /// <inheritdoc/>
-        public async Task AddAsync(T entity, CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Adds a Domain entity by mapping it to DbModel and persisting.
+        /// </summary>
+        public async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default)
         {
-            await _dbSet.AddAsync(entity, cancellationToken);
+            var dbModel = _mapper.Map<TDbModel>(entity);
+            await _dbSet.AddAsync(dbModel, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task AddRangeAsync(IEnumerable<T> entities, CancellationToken cancellationToken = default)
+        /// <summary>
+        /// Adds multiple Domain entities by mapping them to DbModels.
+        /// </summary>
+        public async Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
         {
-            await _dbSet.AddRangeAsync(entities, cancellationToken);
+            var dbModels = entities.Select(e => _mapper.Map<TDbModel>(e));
+            await _dbSet.AddRangeAsync(dbModels, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public void Update(T entity)
+        /// <summary>
+        /// Updates a Domain entity by mapping to DbModel and marking as modified.
+        /// </summary>
+        public void Update(TEntity entity)
         {
-            _dbSet.Attach(entity);
-            _context.Entry(entity).State = EntityState.Modified;
+            var dbModel = _mapper.Map<TDbModel>(entity);
+            _dbSet.Attach(dbModel);
+            _context.Entry(dbModel).State = EntityState.Modified;
         }
 
         /// <inheritdoc/>
-        public void Delete(T entity)
+        /// <summary>
+        /// Deletes a Domain entity by mapping to DbModel and removing.
+        /// </summary>
+        public void Delete(TEntity entity)
         {
-            if (_context.Entry(entity).State == EntityState.Detached)
+            var dbModel = _mapper.Map<TDbModel>(entity);
+            if (_context.Entry(dbModel).State == EntityState.Detached)
             {
-                _dbSet.Attach(entity);
+                _dbSet.Attach(dbModel);
             }
-            _dbSet.Remove(entity);
+            _dbSet.Remove(dbModel);
         }
 
         /// <inheritdoc/>
-        public void DeleteRange(IEnumerable<T> entities)
+        /// <summary>
+        /// Deletes multiple Domain entities.
+        /// </summary>
+        public void DeleteRange(IEnumerable<TEntity> entities)
         {
-            _dbSet.RemoveRange(entities);
+            var dbModels = entities.Select(e => _mapper.Map<TDbModel>(e));
+            _dbSet.RemoveRange(dbModels);
         }
     }
 }

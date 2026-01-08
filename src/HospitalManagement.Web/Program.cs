@@ -1,7 +1,7 @@
 using HospitalManagement.Application;
 using HospitalManagement.Domain.Identity;
 using HospitalManagement.Infrastructure;
-using HospitalManagement.Infrastructure.Data;
+using HospitalManagement.Infrastructure.Data.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -47,7 +47,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Password.RequireDigit = true;
     options.User.RequireUniqueEmail = true;
 })
-.AddEntityFrameworkStores<ApplicationDbContext>()
+.AddEntityFrameworkStores<AppIdentityDbContext>()
 .AddDefaultTokenProviders();
 
 // Add Authentication
