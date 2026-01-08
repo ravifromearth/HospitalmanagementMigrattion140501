@@ -1,18 +1,34 @@
-@using Microsoft.AspNetCore.Identity
-@using HospitalManagement.Domain.Identity
-
-@inject SignInManager<ApplicationUser> SignInManager
-@inject UserManager<ApplicationUser> UserManager
+@* 
+    Login Partial View - Updated for LoginTable-based authentication
+    
+    WHY CHANGED: Migrated from ASP.NET Identity to LoginTable-based authentication.
+    No longer uses SignInManager or UserManager.
+    
+    HOW: Uses standard ASP.NET Core authentication with claims from JWT token.
+    User information is stored in the authentication cookie claims.
+*@
 
 <ul class="navbar-nav">
-@if (SignInManager.IsSignedIn(User))
+@if (User.Identity?.IsAuthenticated == true)
 {
+    var userName = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value 
+                   ?? User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value 
+                   ?? "User";
+    var userType = User.FindFirst("user_type")?.Value ?? "0";
+    var dashboardPage = userType switch
+    {
+        "1" => "/Patient/Dashboard",
+        "2" => "/Doctor/Dashboard",
+        "3" => "/Admin/Dashboard",
+        _ => "/"
+    };
+    
     <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @UserManager.GetUserName(User)!</a>
+        <a class="nav-link text-dark" asp-page="@dashboardPage" title="Dashboard">Hello @userName!</a>
     </li>
     <li class="nav-item">
-        <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post" >
-            <button  type="submit" class="nav-link btn btn-link text-dark">Logout</button>
+        <form class="form-inline" asp-page="/Account/Logout" method="post">
+            <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
         </form>
     </li>
 }

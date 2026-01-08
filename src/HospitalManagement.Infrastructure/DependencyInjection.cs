@@ -1,5 +1,6 @@
+using System.Linq;
+using HospitalManagement.Application.Interfaces;
 using HospitalManagement.Domain.Interfaces;
-using HospitalManagement.Infrastructure.Data.Identity;
 using HospitalManagement.Infrastructure.Data.Scaffolded.Context;
 using HospitalManagement.Infrastructure.Mappings;
 using HospitalManagement.Infrastructure.Repositories;
@@ -13,19 +14,20 @@ namespace HospitalManagement.Infrastructure
     /// <summary>
     /// Extension methods for registering Infrastructure layer dependencies.
     /// 
-    /// WHY CHANGED: The original ApplicationDbContext was not synchronized with the actual database.
-    /// Now uses the scaffolded HospitalDbContext that was generated from the existing database.
-    /// A separate AppIdentityDbContext handles ASP.NET Identity operations.
+    /// WHY CHANGED: 
+    /// 1. The original ApplicationDbContext was not synchronized with the actual database.
+    ///    Now uses the scaffolded HospitalDbContext that was generated from the existing database.
+    /// 2. Migrated from ASP.NET Identity to use LoginTable from the scaffolded database.
     /// 
     /// WHAT CHANGED:
     /// - Replaced ApplicationDbContext with HospitalDbContext for business entities
-    /// - Added AppIdentityDbContext for ASP.NET Identity operations
+    /// - Removed AppIdentityDbContext (no longer using ASP.NET Identity)
+    /// - Added LoginTableAuthService to replace Identity-based AuthService
     /// - Added AutoMapper registration with DbModelMappingProfile for entity-DbModel translation
-    /// - Removed generic IRepository<> registration since repositories now need specific DbModel types
     /// 
     /// HOW IT WORKS:
-    /// - HospitalDbContext is registered for business entity operations (scaffolded from DB)
-    /// - AppIdentityDbContext is registered for Identity operations (users, roles, tokens)
+    /// - HospitalDbContext is registered for all database operations (scaffolded from DB)
+    /// - LoginTableAuthService uses LoginTable for authentication instead of ASP.NET Identity
     /// - AutoMapper handles Domain Entity <-> DbModel translation
     /// - UnitOfWork provides access to all repositories
     /// - Dapper service is available for raw SQL queries
@@ -39,21 +41,13 @@ namespace HospitalManagement.Infrastructure
         /// </summary>
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
-            // Add DbContext - using scaffolded HospitalDbContext for business entities
+            // Add DbContext - using scaffolded HospitalDbContext for all database operations
             // WHY: HospitalDbContext is generated from the actual database schema via scaffolding
-            // and accurately represents the database structure for business entities
+            // and accurately represents the database structure including LoginTable for auth
             services.AddDbContext<HospitalDbContext>(options =>
                 options.UseSqlServer(
                     configuration.GetConnectionString("DefaultConnection"),
                     b => b.MigrationsAssembly(typeof(HospitalDbContext).Assembly.FullName)));
-
-            // Add Identity DbContext - for ASP.NET Identity operations
-            // WHY: The scaffolded database uses LoginTable for auth, but the Web layer uses
-            // ASP.NET Identity. This separate context handles Identity tables.
-            services.AddDbContext<AppIdentityDbContext>(options =>
-                options.UseSqlServer(
-                    configuration.GetConnectionString("DefaultConnection"),
-                    b => b.MigrationsAssembly(typeof(AppIdentityDbContext).Assembly.FullName)));
 
             // Add AutoMapper with Infrastructure mapping profile
             // WHY: DbModelMappingProfile maps between Domain entities and Scaffolded DbModels
@@ -73,6 +67,21 @@ namespace HospitalManagement.Infrastructure
             // Add Dapper service for raw SQL queries
             // WHY: Some complex queries may be more efficient with raw SQL
             services.AddTransient<IDapperService, DapperService>();
+
+            // Remove the Application layer's AuthService registration that depends on Identity
+            // WHY: The Application layer registers AuthService which requires UserManager<ApplicationUser>.
+            // Since we removed ASP.NET Identity, we must remove that registration and replace it.
+            var authServiceDescriptor = services.FirstOrDefault(
+                d => d.ServiceType == typeof(IAuthService));
+            if (authServiceDescriptor != null)
+            {
+                services.Remove(authServiceDescriptor);
+            }
+
+            // Add LoginTable-based AuthService implementation
+            // WHY: Replaces ASP.NET Identity-based AuthService with one that uses
+            // the scaffolded LoginTable for authentication.
+            services.AddScoped<IAuthService, LoginTableAuthService>();
 
             return services;
         }

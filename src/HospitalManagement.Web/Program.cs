@@ -1,9 +1,6 @@
 using HospitalManagement.Application;
-using HospitalManagement.Domain.Identity;
 using HospitalManagement.Infrastructure;
-using HospitalManagement.Infrastructure.Data.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
@@ -34,25 +31,21 @@ builder.Services.AddSession(options =>
 });
 
 // Add layers
+// NOTE: AddApplication() registers services first, then AddInfrastructure() overrides
+// AuthService with LoginTableAuthService that uses LoginTable instead of ASP.NET Identity
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Add Identity
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-{
-    options.Password.RequiredLength = 6;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireLowercase = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireDigit = true;
-    options.User.RequireUniqueEmail = true;
-})
-.AddEntityFrameworkStores<AppIdentityDbContext>()
-.AddDefaultTokenProviders();
-
-// Add Authentication
+// Add Authentication (JWT + Cookie, without ASP.NET Identity)
+// WHY: Migrated from ASP.NET Identity to use LoginTable from the scaffolded database.
+// Authentication is now handled by LoginTableAuthService with JWT tokens.
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var key = Encoding.ASCII.GetBytes(jwtSettings["Secret"]);
+var secretKey = jwtSettings["Secret"];
+if (string.IsNullOrEmpty(secretKey))
+{
+    throw new InvalidOperationException("JWT Secret is not configured in appsettings.json");
+}
+var key = Encoding.ASCII.GetBytes(secretKey);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -68,8 +61,16 @@ builder.Services.AddAuthentication(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
     options.SlidingExpiration = true;
+    
+    // Handle JWT token from cookie for API authentication
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        // The cookie stores claims from the JWT token set during login
+        // No additional validation needed here as JWT was validated at login
+        await Task.CompletedTask;
+    };
 })
-.AddJwtBearer(options =>
+.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
 {
     options.RequireHttpsMetadata = false;
     options.SaveToken = true;
@@ -84,6 +85,13 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero
     };
 });
+
+// Add Authorization policies based on user types
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("PatientOnly", policy => policy.RequireRole("Patient"))
+    .AddPolicy("DoctorOnly", policy => policy.RequireRole("Doctor"))
+    .AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"))
+    .AddPolicy("DoctorOrAdmin", policy => policy.RequireRole("Doctor", "Admin"));
 
 // Add Swagger
 builder.Services.AddEndpointsApiExplorer();
