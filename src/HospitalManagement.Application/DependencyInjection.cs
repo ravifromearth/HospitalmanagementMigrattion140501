@@ -32,8 +32,12 @@ namespace HospitalManagement.Application
             services.AddScoped<IPatientService, PatientService>();
             services.AddScoped<IDoctorService, DoctorService>();
             services.AddScoped<IAppointmentService, AppointmentService>();
-            services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IAdminService, AdminService>();
+            
+            // NOTE: IAuthService is NOT registered here.
+            // The Infrastructure layer provides LoginTableAuthService as the implementation
+            // because authentication uses the scaffolded LoginTable instead of ASP.NET Identity.
+            // See HospitalManagement.Infrastructure.DependencyInjection for the registration.
 
             return services;
         }

@@ -121,7 +121,7 @@ namespace HospitalManagement.Web.Pages.Admin
                 // Create LoginTable entry
                 var loginEntry = new LoginTable
                 {
-                    LoginID = newId,
+                    //LoginID = newId,
                     Email = Input.Email,
                     Password = Input.Password,
                     Type = 2 // Doctor
@@ -133,7 +133,7 @@ namespace HospitalManagement.Web.Pages.Admin
                 // Create Doctor entry
                 var doctor = new Doctor
                 {
-                    //DoctorID = newId,
+                    DoctorID = newId,
                     Name = Input.Name,
                     Phone = Input.Phone,
                     Address = Input.Address,

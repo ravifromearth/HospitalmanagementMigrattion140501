@@ -3,107 +3,182 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Hospital Management System</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] - Hospital Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/HospitalManagement.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">Hospital Management</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+    @if (ViewData["HideNavbar"] == null || !(bool)ViewData["HideNavbar"])
+    {
+        <nav class="navbar navbar-expand-lg navbar-custom">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-page="/Index">
+                    <em>MedicX4</em>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        @if (User.Identity.IsAuthenticated)
+                <div class="collapse navbar-collapse justify-content-end" id="navbarContent">
+                    <ul class="navbar-nav">
+                        @if (User.Identity?.IsAuthenticated == true)
                         {
                             @if (User.IsInRole("Admin"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Admin/Dashboard">Dashboard</a>
+                                    <a class="nav-link" asp-page="/Admin/Dashboard">
+                                        <i class="fas fa-home"></i> Home
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Admin/ManageClinic">Manage Clinic</a>
+                                    <a class="nav-link" asp-page="/Admin/ManageClinic">
+                                        <i class="fas fa-cog"></i> Manage Clinic
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Admin/AddDoctor">Add Doctor</a>
+                                    <a class="nav-link" asp-page="/Admin/AddDoctor">
+                                        <i class="fas fa-user-md"></i> Add Doctor
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Admin/AddStaff">Add Staff</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Admin/Departments">Departments</a>
+                                    <a class="nav-link" asp-page="/Admin/AddStaff">
+                                        <i class="fas fa-user-plus"></i> Add Staff
+                                    </a>
                                 </li>
                             }
                             else if (User.IsInRole("Doctor"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Doctor/Dashboard">Dashboard</a>
+                                    <a class="nav-link" asp-page="/Doctor/Dashboard">
+                                        <i class="fas fa-home"></i> Home
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Doctor/Appointments">Appointments</a>
+                                    <a class="nav-link" asp-page="/Index">
+                                        <i class="fas fa-bell"></i> Notifications
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Doctor/PatientHistory">Patient History</a>
+                                    <a class="nav-link" asp-page="/Doctor/Appointments">
+                                        <i class="fas fa-search"></i> Current Appointment
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Doctor/Bills">Bills</a>
+                                    <a class="nav-link" asp-page="/Doctor/PatientHistory">
+                                        <i class="fas fa-history"></i> Treatment History
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-page="/Doctor/Bills">
+                                        <i class="fas fa-dollar-sign"></i> Bills History
+                                    </a>
                                 </li>
                             }
                             else if (User.IsInRole("Patient"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Patient/Dashboard">Dashboard</a>
+                                    <a class="nav-link" asp-page="/Patient/Dashboard">
+                                        <i class="fas fa-home"></i> Home
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Patient/Appointments">Appointments</a>
+                                    <a class="nav-link" asp-page="/Index">
+                                        <i class="fas fa-bell"></i> Notifications
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Patient/TreatmentHistory">Treatment History</a>
+                                    <a class="nav-link" asp-page="/Patient/Appointments">
+                                        <i class="fas fa-search"></i> Current Appointment
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-page="/Patient/Bills">Bills</a>
+                                    <a class="nav-link" asp-page="/Patient/TakeAppointment">
+                                        <i class="fas fa-plus"></i> Take Appointment
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-page="/Patient/Bills">
+                                        <i class="fas fa-dollar-sign"></i> Bills History
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-page="/Patient/TreatmentHistory">
+                                        <i class="fas fa-history"></i> Treatment History
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-page="/Index">
+                                        <i class="fas fa-thumbs-up"></i> Feedback
+                                    </a>
                                 </li>
                             }
+                            <li class="nav-item">
+                                <form asp-page="/Account/Logout" method="post" class="d-inline">
+                                    <button type="submit" class="nav-link btn btn-link">
+                                        <i class="fas fa-sign-out-alt"></i> Log Out
+                                    </button>
+                                </form>
+                            </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-page="/Account/Login">Login</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-page="/Account/Register">Register</a>
+                                <a class="nav-link" asp-page="/Index">
+                                    <i class="fas fa-home"></i> Home
+                                </a>
                             </li>
                         }
                     </ul>
-                    <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; @DateTime.Now.Year - Hospital Management System
-        </div>
-    </footer>
+    <main>
+        @RenderBody()
+    </main>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (ViewData["HideFooter"] == null || !(bool)ViewData["HideFooter"])
+    {
+        <footer class="footer-custom">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="brand-name">MedicX4</div>
+                        <div class="copyright">MedicX4 Health Care &copy; @DateTime.Now.Year</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="contact-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div>
+                                <div>Milaad St Block B</div>
+                                <div><strong>Faisal Town, Lahore</strong></div>
+                            </div>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-phone"></i>
+                            <span>0322 - 7561001</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <a href="mailto:support@medicx4.com">support@medicx4.com</a>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <h5>About the company</h5>
+                        <p class="about-text">
+                            Our mission is to provide quality health services to all in a comfortable and cozy environment. 
+                            The clinic primarily offers consultations and is not equipped to take emergencies.
+                        </p>
+                        <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    }
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

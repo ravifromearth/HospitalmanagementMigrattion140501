@@ -1,49 +1,48 @@
 @page
 @model HospitalManagement.Web.Pages.Admin.DepartmentsModel
 @{
-    ViewData["Title"] = "Departments Management";
+    ViewData["Title"] = "Departments";
 }
 
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1>Departments Management</h1>
-        <a href="/Admin/Dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-    </div>
+<div class="content-area">
+    <div class="container py-4">
+        <h2 class="mb-4">Select a Department to view its Doctors</h2>
+        
+        <p class="text-muted mb-4">Following are the departments available at our Clinic :</p>
 
-    <div class="card">
-        <div class="card-header bg-warning text-dark">
-            <h5 class="mb-0">All Departments (@Model.Departments.Count)</h5>
-        </div>
-        <div class="card-body">
-            @if (Model.Departments.Any())
-            {
-                <div class="row">
+        @if (Model.Departments.Any())
+        {
+            <table class="table-medicx">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>No.</th>
+                        <th>DeptName</th>
+                        <th>Description</th>
+                        <th>Number of Doctors</th>
+                    </tr>
+                </thead>
+                <tbody>
                     @foreach (var dept in Model.Departments)
                     {
-                        <div class="col-md-4 mb-4">
-                            <div class="card h-100">
-                                <div class="card-header bg-light">
-                                    <h5 class="mb-0">@dept.DeptName</h5>
-                                </div>
-                                <div class="card-body">
-                                    <p class="card-text">@(dept.Description ?? "No description available.")</p>
-                                </div>
-                                <div class="card-footer">
-                                    <span class="badge bg-primary">@dept.DoctorCount Doctors</span>
-                                    <small class="text-muted float-end">Dept #@dept.DeptNo</small>
-                                </div>
-                            </div>
-                        </div>
+                        <tr>
+                            <td>
+                                <a href="/Admin/ManageClinic?viewType=doctors" class="btn-link">Select</a>
+                            </td>
+                            <td>@dept.DeptNo</td>
+                            <td><strong>@dept.DeptName</strong></td>
+                            <td>@(dept.Description ?? "No description available.")</td>
+                            <td>@dept.DoctorCount</td>
+                        </tr>
                     }
-                </div>
-            }
-            else
-            {
-                <div class="alert alert-info">
-                    No departments found in the system.
-                </div>
-            }
-        </div>
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="alert alert-info">
+                No departments found in the system.
+            </div>
+        }
     </div>
 </div>
-

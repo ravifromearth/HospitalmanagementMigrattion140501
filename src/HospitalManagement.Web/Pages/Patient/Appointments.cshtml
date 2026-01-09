@@ -1,0 +1,163 @@
+@page
+@model HospitalManagement.Web.Pages.Patient.AppointmentsModel
+@{
+    ViewData["Title"] = "My Appointments";
+}
+
+<div class="content-area">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Current Appointments</h2>
+            <a asp-page="/Patient/TakeAppointment" class="btn btn-teal">
+                <i class="fas fa-plus me-2"></i>Book New Appointment
+            </a>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success">@Model.SuccessMessage</div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">@Model.ErrorMessage</div>
+        }
+
+        <!-- Pending Appointments -->
+        @if (Model.PendingAppointments.Any())
+        {
+            <div class="mb-5">
+                <h4 class="text-warning mb-3">
+                    <i class="fas fa-clock me-2"></i>Pending Approval (@Model.PendingAppointments.Count)
+                </h4>
+                @foreach (var appointment in Model.PendingAppointments)
+                {
+                    <div class="alert @(appointment.HasNotification ? "alert-info" : "alert-warning")">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <p class="mb-2">
+                                    <strong>You have sent an appointment request to Doctor @appointment.DoctorName 
+                                    which isn't approved by him yet.</strong>
+                                </p>
+                                <p class="mb-0">
+                                    <strong>The Appointment Timings are : @appointment.AppointmentDate?.ToString("MMM d yyyy h:mmtt")</strong>
+                                </p>
+                                <small class="text-muted">Department: @appointment.DepartmentName</small>
+                            </div>
+                            <form method="post" asp-page-handler="Cancel" class="ms-3">
+                                <input type="hidden" name="appointId" value="@appointment.AppointID" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                        onclick="return confirm('Are you sure you want to cancel this appointment request?');">
+                                    <i class="fas fa-times"></i> Cancel
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <!-- Approved Appointments -->
+        @if (Model.ApprovedAppointments.Any())
+        {
+            <div class="mb-5">
+                <h4 class="text-success mb-3">
+                    <i class="fas fa-check-circle me-2"></i>Approved Appointments (@Model.ApprovedAppointments.Count)
+                </h4>
+                <table class="table-medicx">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Doctor</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appointment in Model.ApprovedAppointments)
+                        {
+                            <tr class="@(appointment.HasNotification ? "table-info" : "")">
+                                <td>@appointment.AppointmentDate?.ToString("MMM dd, yyyy h:mm tt")</td>
+                                <td>
+                                    <strong>Dr. @appointment.DoctorName</strong>
+                                    @if (!string.IsNullOrEmpty(appointment.DoctorSpecialization))
+                                    {
+                                        <br /><small class="text-muted">@appointment.DoctorSpecialization</small>
+                                    }
+                                </td>
+                                <td>@appointment.DepartmentName</td>
+                                <td><span class="badge bg-success">Approved</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Completed Appointments -->
+        @if (Model.CompletedAppointments.Any())
+        {
+            <div class="mb-5">
+                <h4 class="text-secondary mb-3">
+                    <i class="fas fa-history me-2"></i>Completed Appointments (@Model.CompletedAppointments.Count)
+                </h4>
+                <table class="table-medicx">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Doctor</th>
+                            <th>Disease</th>
+                            <th>Prescription</th>
+                            <th>Bill</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var appointment in Model.CompletedAppointments)
+                        {
+                            <tr>
+                                <td>@appointment.AppointmentDate?.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    <strong>Dr. @appointment.DoctorName</strong>
+                                    <br /><small class="text-muted">@appointment.DepartmentName</small>
+                                </td>
+                                <td>@(appointment.Disease ?? "N/A")</td>
+                                <td>@(appointment.Prescription ?? "N/A")</td>
+                                <td>
+                                    @if (appointment.BillAmount.HasValue)
+                                    {
+                                        <span>$@appointment.BillAmount.Value.ToString("N2")</span>
+                                        <br />
+                                        @if (appointment.BillStatus == "Paid")
+                                        {
+                                            <span class="badge bg-success">Paid</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Unpaid</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Pending</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (!Model.PendingAppointments.Any() && !Model.ApprovedAppointments.Any() && !Model.CompletedAppointments.Any())
+        {
+            <div class="alert alert-info text-center">
+                <i class="fas fa-calendar-times fa-3x mb-3 d-block"></i>
+                <p class="mb-2">You have no appointments yet.</p>
+                <a asp-page="/Patient/TakeAppointment" class="btn btn-teal">
+                    <i class="fas fa-plus me-2"></i>Book Your First Appointment
+                </a>
+            </div>
+        }
+    </div>
+</div>
+

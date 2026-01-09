@@ -4,102 +4,97 @@
     ViewData["Title"] = "Add New Staff";
 }
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1>Add New Staff</h1>
-                <a href="/Admin/ManageClinic?viewType=staff" class="btn btn-secondary">← Back to Manage Clinic</a>
-            </div>
+<div class="content-area">
+    <div class="container py-4">
+        <h2 class="mb-4">Add New Staff</h2>
 
-            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-            {
-                <div class="alert alert-danger">@Model.ErrorMessage</div>
-            }
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">@Model.ErrorMessage</div>
+        }
 
-            <div class="card">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0">Staff Information</h5>
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success">@Model.SuccessMessage</div>
+        }
+
+        <div class="form-section">
+            <h3><i class="fas fa-user-plus me-2"></i>Staff Information</h3>
+            
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Name" class="form-label"></label>
+                    <input asp-for="Input.Name" class="form-control" placeholder="Full Name" />
+                    <span asp-validation-for="Input.Name" class="text-danger small"></span>
                 </div>
-                <div class="card-body">
-                    <form method="post">
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.Name" class="form-label"></label>
-                                <input asp-for="Input.Name" class="form-control" />
-                                <span asp-validation-for="Input.Name" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.Designation" class="form-label"></label>
-                                <select asp-for="Input.Designation" class="form-select">
-                                    <option value="">-- Select Designation --</option>
-                                    <option value="Nurse">Nurse</option>
-                                    <option value="Receptionist">Receptionist</option>
-                                    <option value="Lab Technician">Lab Technician</option>
-                                    <option value="Pharmacist">Pharmacist</option>
-                                    <option value="Accountant">Accountant</option>
-                                    <option value="Cleaner">Cleaner</option>
-                                    <option value="Security">Security</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                                <span asp-validation-for="Input.Designation" class="text-danger"></span>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.Phone" class="form-label"></label>
-                                <input asp-for="Input.Phone" class="form-control" />
-                                <span asp-validation-for="Input.Phone" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.Gender" class="form-label"></label>
-                                <select asp-for="Input.Gender" class="form-select">
-                                    <option value="M">Male</option>
-                                    <option value="F">Female</option>
-                                </select>
-                                <span asp-validation-for="Input.Gender" class="text-danger"></span>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.BirthDate" class="form-label"></label>
-                                <input asp-for="Input.BirthDate" type="date" class="form-control" />
-                                <span asp-validation-for="Input.BirthDate" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.Qualification" class="form-label"></label>
-                                <input asp-for="Input.Qualification" class="form-control" placeholder="e.g., BSN, Diploma" />
-                                <span asp-validation-for="Input.Qualification" class="text-danger"></span>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label asp-for="Input.Address" class="form-label"></label>
-                            <input asp-for="Input.Address" class="form-control" />
-                            <span asp-validation-for="Input.Address" class="text-danger"></span>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label asp-for="Input.Salary" class="form-label"></label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input asp-for="Input.Salary" type="number" step="0.01" min="0" class="form-control" />
-                                </div>
-                                <span asp-validation-for="Input.Salary" class="text-danger"></span>
-                            </div>
-                        </div>
-
-                        <div class="d-grid gap-2 mt-4">
-                            <button type="submit" class="btn btn-info btn-lg text-white">Add Staff</button>
-                        </div>
-                    </form>
+                <div class="mb-3">
+                    <label asp-for="Input.Designation" class="form-label"></label>
+                    <select asp-for="Input.Designation" class="form-control">
+                        <option value="">-- Select Designation --</option>
+                        <option value="Nurse">Nurse</option>
+                        <option value="Receptionist">Receptionist</option>
+                        <option value="Lab Technician">Lab Technician</option>
+                        <option value="Pharmacist">Pharmacist</option>
+                        <option value="Accountant">Accountant</option>
+                        <option value="Cleaner">Cleaner</option>
+                        <option value="Security">Security</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <span asp-validation-for="Input.Designation" class="text-danger small"></span>
                 </div>
-            </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Phone" class="form-label"></label>
+                    <input asp-for="Input.Phone" class="form-control" placeholder="Phone Number (11 Digits)" />
+                    <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Gender</label>
+                    <div class="gender-options">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="Input.Gender" value="M" id="genderMale">
+                            <label class="form-check-label" for="genderMale">Male</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="Input.Gender" value="F" id="genderFemale">
+                            <label class="form-check-label" for="genderFemale">Female</label>
+                        </div>
+                    </div>
+                    <span asp-validation-for="Input.Gender" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.BirthDate" class="form-label"></label>
+                    <input asp-for="Input.BirthDate" type="date" class="form-control" />
+                    <span asp-validation-for="Input.BirthDate" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Qualification" class="form-label"></label>
+                    <input asp-for="Input.Qualification" class="form-control" placeholder="e.g., BSN, Diploma" />
+                    <span asp-validation-for="Input.Qualification" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Address" class="form-label"></label>
+                    <textarea asp-for="Input.Address" class="form-control" placeholder="Address" rows="2"></textarea>
+                    <span asp-validation-for="Input.Address" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Salary" class="form-label"></label>
+                    <input asp-for="Input.Salary" type="number" step="0.01" min="0" class="form-control" placeholder="Monthly Salary" />
+                    <span asp-validation-for="Input.Salary" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 mt-3">
+                    <i class="fas fa-plus me-2"></i>Add Staff
+                </button>
+            </form>
         </div>
     </div>
 </div>
@@ -107,4 +102,3 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
-

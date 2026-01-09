@@ -2,72 +2,84 @@
 @model RegisterModel
 @{
     ViewData["Title"] = "Register";
+    ViewData["HideNavbar"] = true;
+    ViewData["HideFooter"] = true;
 }
 
-<h1>@ViewData["Title"]</h1>
+<div class="auth-background">
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1><strong>MedicX 4 Health Care</strong> <span>Registration</span></h1>
+            <p>Fill in the form below to get instant access</p>
+        </div>
 
-<div class="row">
-    <div class="col-md-6">
-        <form id="registerForm" asp-page="./Register" method="post">
-            <h2>Create a new patient account.</h2>
-            <hr />
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <div class="row justify-content-center">
+            <div class="col-lg-5 col-md-7">
+                <div class="auth-card position-relative">
+                    <i class="fas fa-pencil-alt icon-float"></i>
+                    <h4>Sign up now</h4>
+                    <p class="subtitle">Create a new patient account:</p>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Name" class="form-control" autocomplete="name" aria-required="true" placeholder="John Smith" />
-                <label asp-for="Input.Name">Full Name</label>
-                <span asp-validation-for="Input.Name" class="text-danger"></span>
+                    <form id="registerForm" asp-page="./Register" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <input asp-for="Input.Name" class="form-control" autocomplete="name" 
+                               placeholder="Name" required />
+                        <span asp-validation-for="Input.Name" class="text-danger small"></span>
+
+                        <input asp-for="Input.BirthDate" class="form-control" type="date" 
+                               placeholder="Birth Date (dd-mm-yyyy)" />
+                        <span asp-validation-for="Input.BirthDate" class="text-danger small"></span>
+
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" 
+                               placeholder="Email : person@example.com" required />
+                        <span asp-validation-for="Input.Email" class="text-danger small"></span>
+
+                        <input asp-for="Input.Password" class="form-control" autocomplete="new-password" 
+                               placeholder="Enter New Password" required />
+                        <span asp-validation-for="Input.Password" class="text-danger small"></span>
+
+                        <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" 
+                               placeholder="Confirm Password" required />
+                        <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
+
+                        <input asp-for="Input.Phone" class="form-control" autocomplete="tel" 
+                               placeholder="Phone Number (11 Digits)" maxlength="11" />
+                        <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+
+                        <div class="gender-options">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="Input.Gender" value="M" id="genderMale">
+                                <label class="form-check-label" for="genderMale">Male</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="Input.Gender" value="F" id="genderFemale">
+                                <label class="form-check-label" for="genderFemale">Female</label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="Input.Gender" class="text-danger small"></span>
+
+                        <textarea asp-for="Input.Address" class="form-control" 
+                                  placeholder="Address" rows="2"></textarea>
+                        <span asp-validation-for="Input.Address" class="text-danger small"></span>
+
+                        <button id="registerSubmit" type="submit" class="btn btn-primary mt-3">SignUp</button>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <p class="text-muted mb-2">Already have an account?</p>
+                        <a asp-page="./Login" class="btn btn-outline-primary btn-sm">Login</a>
+                    </div>
+                </div>
             </div>
+        </div>
 
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                <label asp-for="Input.Email">Email</label>
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Phone" class="form-control" autocomplete="tel" aria-required="true" placeholder="+1234567890" />
-                <label asp-for="Input.Phone">Phone Number</label>
-                <span asp-validation-for="Input.Phone" class="text-danger"></span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <select asp-for="Input.Gender" class="form-select" aria-required="true">
-                    <option value="">Select Gender</option>
-                    <option value="M">Male</option>
-                    <option value="F">Female</option>
-                    <option value="O">Other</option>
-                </select>
-                <label asp-for="Input.Gender">Gender</label>
-                <span asp-validation-for="Input.Gender" class="text-danger"></span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.BirthDate" class="form-control" type="date" aria-required="true" />
-                <label asp-for="Input.BirthDate">Date of Birth</label>
-                <span asp-validation-for="Input.BirthDate" class="text-danger"></span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Address" class="form-control" autocomplete="address" aria-required="true" placeholder="123 Main St" />
-                <label asp-for="Input.Address">Address</label>
-                <span asp-validation-for="Input.Address" class="text-danger"></span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.Password">Password</label>
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-
-            <div class="form-floating mb-3">
-                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label asp-for="Input.ConfirmPassword">Confirm Password</label>
-                <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-            </div>
-
-            <button id="registerSubmit" type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-        </form>
+        <div class="text-center mt-3">
+            <a href="/" class="text-white">
+                <i class="fas fa-arrow-left me-2"></i>Back to Home
+            </a>
+        </div>
     </div>
 </div>
 

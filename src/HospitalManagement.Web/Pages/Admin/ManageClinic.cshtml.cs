@@ -21,6 +21,7 @@ namespace HospitalManagement.Web.Pages.Admin
 
         public IList<DoctorViewModel> Doctors { get; set; } = new List<DoctorViewModel>();
         public IList<StaffViewModel> Staff { get; set; } = new List<StaffViewModel>();
+        public IList<PatientViewModel> Patients { get; set; } = new List<PatientViewModel>();
 
         public class DoctorViewModel
         {
@@ -54,6 +55,16 @@ namespace HospitalManagement.Web.Pages.Admin
             public double? Salary { get; set; }
         }
 
+        public class PatientViewModel
+        {
+            public int PatientID { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string? Phone { get; set; }
+            public string? Address { get; set; }
+            public string Gender { get; set; } = string.Empty;
+            public DateOnly? BirthDate { get; set; }
+        }
+
         public async Task OnGetAsync()
         {
             if (ViewType == "doctors")
@@ -80,7 +91,21 @@ namespace HospitalManagement.Web.Pages.Admin
                     })
                     .ToListAsync();
             }
-            else if (ViewType == "staff" || ViewType == "otherstaff")
+            else if (ViewType == "patients")
+            {
+                Patients = await _context.Patients
+                    .Select(p => new PatientViewModel
+                    {
+                        PatientID = p.PatientID,
+                        Name = p.Name,
+                        Phone = p.Phone,
+                        Address = p.Address,
+                        Gender = p.Gender,
+                        BirthDate = p.BirthDate
+                    })
+                    .ToListAsync();
+            }
+            else if (ViewType == "staff")
             {
                 Staff = await _context.OtherStaffs
                     .Select(s => new StaffViewModel

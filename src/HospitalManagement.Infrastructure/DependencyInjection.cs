@@ -1,4 +1,3 @@
-using System.Linq;
 using HospitalManagement.Application.Interfaces;
 using HospitalManagement.Domain.Interfaces;
 using HospitalManagement.Infrastructure.Data.Scaffolded.Context;
@@ -68,19 +67,10 @@ namespace HospitalManagement.Infrastructure
             // WHY: Some complex queries may be more efficient with raw SQL
             services.AddTransient<IDapperService, DapperService>();
 
-            // Remove the Application layer's AuthService registration that depends on Identity
-            // WHY: The Application layer registers AuthService which requires UserManager<ApplicationUser>.
-            // Since we removed ASP.NET Identity, we must remove that registration and replace it.
-            var authServiceDescriptor = services.FirstOrDefault(
-                d => d.ServiceType == typeof(IAuthService));
-            if (authServiceDescriptor != null)
-            {
-                services.Remove(authServiceDescriptor);
-            }
-
             // Add LoginTable-based AuthService implementation
             // WHY: Replaces ASP.NET Identity-based AuthService with one that uses
             // the scaffolded LoginTable for authentication.
+            // NOTE: IAuthService is NOT registered in the Application layer anymore.
             services.AddScoped<IAuthService, LoginTableAuthService>();
 
             return services;

@@ -4,71 +4,74 @@
     ViewData["Title"] = "Admin Dashboard";
 }
 
-<div class="container-fluid">
-    <h1 class="mb-4">Admin Dashboard</h1>
-    
-    <div class="row">
-        <div class="col-md-4 mb-4">
-            <div class="card bg-primary text-white h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Total Doctors</h5>
-                    <h2 class="display-4">@Model.TotalDoctors</h2>
-                </div>
-                <div class="card-footer">
-                    <a href="/Admin/Doctors" class="text-white">View Details →</a>
-                </div>
-            </div>
-        </div>
+<div class="content-area">
+    <div class="container py-4">
+        <h2 class="mb-4">Clinic Stats</h2>
         
-        <div class="col-md-4 mb-4">
-            <div class="card bg-success text-white h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Total Patients</h5>
-                    <h2 class="display-4">@Model.TotalPatients</h2>
+        <div class="row">
+            <div class="col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <i class="fas fa-user-md fa-2x mb-3 text-teal"></i>
+                    <h3>@Model.TotalDoctors</h3>
+                    <p>Total Number of Registered Doctors</p>
+                    <a href="/Admin/ManageClinic?viewType=doctors" class="btn btn-teal btn-sm mt-2">View All</a>
                 </div>
-                <div class="card-footer">
-                    <a href="#" class="text-white">View Details →</a>
+            </div>
+            
+            <div class="col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <i class="fas fa-users fa-2x mb-3 text-teal"></i>
+                    <h3>@Model.TotalPatients</h3>
+                    <p>Total Registered Patients</p>
+                    <a href="/Admin/ManageClinic?viewType=patients" class="btn btn-teal btn-sm mt-2">View All</a>
+                </div>
+            </div>
+            
+            <div class="col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <i class="fas fa-user-tie fa-2x mb-3 text-teal"></i>
+                    <h3>@Model.TotalStaff</h3>
+                    <p>Total Staff Members</p>
+                    <a href="/Admin/ManageClinic?viewType=staff" class="btn btn-teal btn-sm mt-2">View All</a>
                 </div>
             </div>
         </div>
-        
-        <div class="col-md-4 mb-4">
-            <div class="card bg-info text-white h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Total Staff</h5>
-                    <h2 class="display-4">@Model.TotalStaff</h2>
-                </div>
-                <div class="card-footer">
-                    <a href="/Admin/Staff" class="text-white">View Details →</a>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="row">
-        <div class="col-md-4 mb-4">
-            <div class="card bg-warning text-dark h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Total Departments</h5>
-                    <h2 class="display-4">@Model.TotalDepartments</h2>
-                </div>
-                <div class="card-footer">
-                    <a href="/Admin/Departments" class="text-dark">View Details →</a>
+
+        <div class="row mt-4">
+            <div class="col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <i class="fas fa-hospital fa-2x mb-3 text-teal"></i>
+                    <h3>@Model.TotalDepartments</h3>
+                    <p>Total Departments</p>
+                    <a href="/Admin/Departments" class="btn btn-teal btn-sm mt-2">View All</a>
                 </div>
             </div>
-        </div>
-        
-        <div class="col-md-4 mb-4">
-            <div class="card bg-secondary text-white h-100">
-                <div class="card-body">
-                    <h5 class="card-title">Total Appointments</h5>
-                    <h2 class="display-4">@Model.TotalAppointments</h2>
+            
+            <div class="col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <i class="fas fa-calendar-check fa-2x mb-3 text-teal"></i>
+                    <h3>@Model.TotalAppointments</h3>
+                    <p>Total Appointments</p>
+                    <small class="text-muted d-block mt-2">
+                        Pending: @Model.PendingAppointments | Completed: @Model.CompletedAppointments
+                    </small>
                 </div>
-                <div class="card-footer">
-                    <span class="text-white">Pending: @Model.PendingAppointments | Completed: @Model.CompletedAppointments</span>
+            </div>
+            
+            <div class="col-md-4 col-sm-6">
+                <div class="stat-card">
+                    <i class="fas fa-plus-circle fa-2x mb-3 text-teal"></i>
+                    <h4>Quick Actions</h4>
+                    <div class="mt-3">
+                        <a href="/Admin/AddDoctor" class="btn btn-outline-primary btn-sm me-2 mb-2">
+                            <i class="fas fa-user-md"></i> Add Doctor
+                        </a>
+                        <a href="/Admin/AddStaff" class="btn btn-outline-primary btn-sm mb-2">
+                            <i class="fas fa-user-plus"></i> Add Staff
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
-

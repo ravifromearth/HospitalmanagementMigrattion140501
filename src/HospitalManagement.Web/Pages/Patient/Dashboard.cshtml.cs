@@ -26,8 +26,11 @@ namespace HospitalManagement.Web.Pages.Patient
 
         public async Task<IActionResult> OnGetAsync()
         {
-            // Get patient ID from claims
-            var patientIdClaim = User.Claims.FirstOrDefault(c => c.Type == "PatientId");
+            // Get patient ID from claims (try multiple claim names for compatibility)
+            var patientIdClaim = User.Claims.FirstOrDefault(c => c.Type == "patient_id")
+                              ?? User.Claims.FirstOrDefault(c => c.Type == "uid")
+                              ?? User.Claims.FirstOrDefault(c => c.Type == "PatientId");
+            
             if (patientIdClaim == null || !int.TryParse(patientIdClaim.Value, out var patientId))
             {
                 return RedirectToPage("/Account/Login");
