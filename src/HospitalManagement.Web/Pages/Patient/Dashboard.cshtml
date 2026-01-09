@@ -1,5 +1,5 @@
 @page
-@model DashboardModel
+@model HospitalManagement.Web.Pages.Patient.DashboardModel
 @{
     ViewData["Title"] = "Patient Dashboard";
 }
@@ -10,13 +10,20 @@
         
         @if (Model.CurrentAppointment != null)
         {
-            <div class="alert alert-info">
+            <div class="alert @(Model.CurrentAppointment.Status == "Pending" ? "alert-warning" : "alert-success")">
                 <p class="mb-2">
-                    <strong>You have sent an appointment request to Doctor @Model.CurrentAppointment.DoctorName 
-                    which isn't approved by him yet.</strong>
+                    @if (Model.CurrentAppointment.Status == "Pending")
+                    {
+                        <strong>You have sent an appointment request to Doctor @Model.CurrentAppointment.DoctorName 
+                        which isn't approved by him yet.</strong>
+                    }
+                    else
+                    {
+                        <strong>Your appointment with Doctor @Model.CurrentAppointment.DoctorName has been approved!</strong>
+                    }
                 </p>
                 <p class="mb-0">
-                    <strong>The Appointment Timings are : @Model.CurrentAppointment.AppointmentDate.ToString("MMM d yyyy h:mmtt")</strong>
+                    <strong>The Appointment Timings are : @Model.CurrentAppointment.AppointmentDate?.ToString("MMM d yyyy h:mmtt")</strong>
                 </p>
             </div>
         }
@@ -24,7 +31,7 @@
         {
             <div class="alert alert-secondary">
                 <p class="mb-0">You have no current appointments. 
-                    <a href="#" class="alert-link">Book a new appointment</a>.
+                    <a asp-page="/Patient/TakeAppointment" class="alert-link">Book a new appointment</a>.
                 </p>
             </div>
         }
@@ -38,10 +45,11 @@
                     <h5>Personal Information</h5>
                     <div class="text-start mt-3">
                         <p><strong>Name:</strong> @Model.Patient.Name</p>
-                        <p><strong>Phone:</strong> @Model.Patient.Phone</p>
-                        <p><strong>Address:</strong> @Model.Patient.Address</p>
+                        <p><strong>Email:</strong> @(Model.Patient.Email ?? "N/A")</p>
+                        <p><strong>Phone:</strong> @(Model.Patient.Phone ?? "N/A")</p>
+                        <p><strong>Address:</strong> @(Model.Patient.Address ?? "N/A")</p>
                         <p><strong>Age:</strong> @Model.Patient.Age years</p>
-                        <p><strong>Gender:</strong> @(Model.Patient.Gender.ToString() == "M" ? "Male" : "Female")</p>
+                        <p><strong>Gender:</strong> @(Model.Patient.Gender == "M" ? "Male" : "Female")</p>
                     </div>
                 </div>
             </div>
@@ -49,7 +57,7 @@
                 <div class="stat-card">
                     <i class="fas fa-file-invoice-dollar fa-2x mb-3 text-teal"></i>
                     <h5>Recent Bills</h5>
-                    @if (Model.RecentBills != null && Model.RecentBills.Any())
+                    @if (Model.RecentBills.Any())
                     {
                         <div class="table-responsive mt-3">
                             <table class="table table-sm">
@@ -62,7 +70,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach (var bill in Model.RecentBills.Take(3))
+                                    @foreach (var bill in Model.RecentBills)
                                     {
                                         <tr>
                                             <td>@bill.BillDate.ToString("MMM dd")</td>
@@ -83,13 +91,21 @@
                                 </tbody>
                             </table>
                         </div>
-                        <a asp-page="./Bills" class="btn btn-teal btn-sm">View All Bills</a>
+                        <a asp-page="/Patient/Appointments" class="btn btn-teal btn-sm">View All Appointments</a>
                     }
                     else
                     {
                         <p class="text-muted mt-3">No recent bills.</p>
                     }
                 </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12 text-center">
+                <a asp-page="/Patient/TakeAppointment" class="btn btn-teal btn-lg">
+                    <i class="fas fa-calendar-plus me-2"></i>Book New Appointment
+                </a>
             </div>
         </div>
     </div>

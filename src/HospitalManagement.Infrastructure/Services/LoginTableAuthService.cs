@@ -128,7 +128,7 @@ namespace HospitalManagement.Infrastructure.Services
             // Create LoginTable entry first
             var loginEntry = new LoginTable
             {
-                LoginID = newLoginId,
+                //LoginID = newLoginId,
                 Email = registerDto.Email,
                 Password = registerDto.Password, // Note: storing plain text as per existing DB design
                 Type = 1 // Patient

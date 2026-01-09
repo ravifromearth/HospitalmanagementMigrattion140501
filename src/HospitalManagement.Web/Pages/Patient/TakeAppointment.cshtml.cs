@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 
 namespace HospitalManagement.Web.Pages.Patient
 {
@@ -132,7 +131,7 @@ namespace HospitalManagement.Web.Pages.Patient
                     return Page();
                 }
 
-                // Create new appointment
+                // Create new appointment - let the database generate AppointID
                 var appointment = new Appointment
                 {
                     DoctorID = Input.DoctorID,
@@ -145,8 +144,11 @@ namespace HospitalManagement.Web.Pages.Patient
                     FeedbackStatus = 0
                 };
 
-                _context.Appointments.Add(appointment);
-                await _context.SaveChangesAsync();
+                // Use raw SQL to insert and let DB handle identity
+                await _context.Database.ExecuteSqlRawAsync(
+                    @"INSERT INTO Appointment (DoctorID, PatientID, Date, Appointment_Status, Bill_Status, DoctorNotification, PatientNotification, FeedbackStatus) 
+                      VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})",
+                    Input.DoctorID, patientId, Input.AppointmentDateTime, 0, "Unpaid", 1, 0, 0);
 
                 // Get doctor name for success message
                 var doctor = await _context.Doctors.FindAsync(Input.DoctorID);
