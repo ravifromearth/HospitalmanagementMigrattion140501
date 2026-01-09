@@ -1,0 +1,74 @@
+@page
+@model HospitalManagement.Web.Pages.Admin.DashboardModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="container-fluid">
+    <h1 class="mb-4">Admin Dashboard</h1>
+    
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Total Doctors</h5>
+                    <h2 class="display-4">@Model.TotalDoctors</h2>
+                </div>
+                <div class="card-footer">
+                    <a href="/Admin/Doctors" class="text-white">View Details →</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Total Patients</h5>
+                    <h2 class="display-4">@Model.TotalPatients</h2>
+                </div>
+                <div class="card-footer">
+                    <a href="#" class="text-white">View Details →</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card bg-info text-white h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Total Staff</h5>
+                    <h2 class="display-4">@Model.TotalStaff</h2>
+                </div>
+                <div class="card-footer">
+                    <a href="/Admin/Staff" class="text-white">View Details →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card bg-warning text-dark h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Total Departments</h5>
+                    <h2 class="display-4">@Model.TotalDepartments</h2>
+                </div>
+                <div class="card-footer">
+                    <a href="/Admin/Departments" class="text-dark">View Details →</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card bg-secondary text-white h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Total Appointments</h5>
+                    <h2 class="display-4">@Model.TotalAppointments</h2>
+                </div>
+                <div class="card-footer">
+                    <span class="text-white">Pending: @Model.PendingAppointments | Completed: @Model.CompletedAppointments</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

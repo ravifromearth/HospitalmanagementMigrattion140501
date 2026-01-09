@@ -1,0 +1,49 @@
+@page
+@model HospitalManagement.Web.Pages.Admin.DepartmentsModel
+@{
+    ViewData["Title"] = "Departments Management";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Departments Management</h1>
+        <a href="/Admin/Dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">All Departments (@Model.Departments.Count)</h5>
+        </div>
+        <div class="card-body">
+            @if (Model.Departments.Any())
+            {
+                <div class="row">
+                    @foreach (var dept in Model.Departments)
+                    {
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-header bg-light">
+                                    <h5 class="mb-0">@dept.DeptName</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="card-text">@(dept.Description ?? "No description available.")</p>
+                                </div>
+                                <div class="card-footer">
+                                    <span class="badge bg-primary">@dept.DoctorCount Doctors</span>
+                                    <small class="text-muted float-end">Dept #@dept.DeptNo</small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    No departments found in the system.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
