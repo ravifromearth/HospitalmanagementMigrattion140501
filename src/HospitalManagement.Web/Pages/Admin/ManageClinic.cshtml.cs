@@ -19,6 +19,17 @@ namespace HospitalManagement.Web.Pages.Admin
         [BindProperty(SupportsGet = true)]
         public string ViewType { get; set; } = "doctors";
 
+        [TempData]
+        public string? SuccessMessage { get; set; }
+
+        [TempData]
+        public string? ErrorMessage { get; set; }
+
+        // Selected item for viewing details
+        public DoctorViewModel? SelectedDoctor { get; set; }
+        public PatientViewModel? SelectedPatient { get; set; }
+        public StaffViewModel? SelectedStaff { get; set; }
+
         public IList<DoctorViewModel> Doctors { get; set; } = new List<DoctorViewModel>();
         public IList<StaffViewModel> Staff { get; set; } = new List<StaffViewModel>();
         public IList<PatientViewModel> Patients { get; set; } = new List<PatientViewModel>();
@@ -63,9 +74,138 @@ namespace HospitalManagement.Web.Pages.Admin
             public string? Address { get; set; }
             public string Gender { get; set; } = string.Empty;
             public DateOnly? BirthDate { get; set; }
+            public string? Email { get; set; }
         }
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(int? selectId = null)
+        {
+            await LoadDataAsync();
+
+            // If a specific item is selected, load its details
+            if (selectId.HasValue)
+            {
+                if (ViewType == "doctors")
+                {
+                    SelectedDoctor = Doctors.FirstOrDefault(d => d.DoctorID == selectId);
+                }
+                else if (ViewType == "patients")
+                {
+                    SelectedPatient = Patients.FirstOrDefault(p => p.PatientID == selectId);
+                }
+                else if (ViewType == "staff")
+                {
+                    SelectedStaff = Staff.FirstOrDefault(s => s.StaffID == selectId);
+                }
+            }
+        }
+
+        public async Task<IActionResult> OnPostDeleteDoctorAsync(int id)
+        {
+            try
+            {
+                var doctor = await _context.Doctors.FindAsync(id);
+                if (doctor == null)
+                {
+                    ErrorMessage = "Doctor not found.";
+                    return RedirectToPage(new { viewType = "doctors" });
+                }
+
+                // Check for active appointments
+                var hasAppointments = await _context.Appointments
+                    .AnyAsync(a => a.DoctorID == id && (a.Appointment_Status == 0 || a.Appointment_Status == 1));
+
+                if (hasAppointments)
+                {
+                    ErrorMessage = "Cannot delete doctor with pending or active appointments.";
+                    return RedirectToPage(new { viewType = "doctors" });
+                }
+
+                // Delete from LoginTable as well
+                var login = await _context.LoginTables.FindAsync(id);
+                if (login != null)
+                {
+                    _context.LoginTables.Remove(login);
+                }
+
+                _context.Doctors.Remove(doctor);
+                await _context.SaveChangesAsync();
+
+                SuccessMessage = $"Doctor '{doctor.Name}' has been deleted successfully.";
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Error deleting doctor: {ex.Message}";
+            }
+
+            return RedirectToPage(new { viewType = "doctors" });
+        }
+
+        public async Task<IActionResult> OnPostDeletePatientAsync(int id)
+        {
+            try
+            {
+                var patient = await _context.Patients.FindAsync(id);
+                if (patient == null)
+                {
+                    ErrorMessage = "Patient not found.";
+                    return RedirectToPage(new { viewType = "patients" });
+                }
+
+                // Check for active appointments
+                var hasAppointments = await _context.Appointments
+                    .AnyAsync(a => a.PatientID == id && (a.Appointment_Status == 0 || a.Appointment_Status == 1));
+
+                if (hasAppointments)
+                {
+                    ErrorMessage = "Cannot delete patient with pending or active appointments.";
+                    return RedirectToPage(new { viewType = "patients" });
+                }
+
+                // Delete from LoginTable as well
+                var login = await _context.LoginTables.FindAsync(id);
+                if (login != null)
+                {
+                    _context.LoginTables.Remove(login);
+                }
+
+                _context.Patients.Remove(patient);
+                await _context.SaveChangesAsync();
+
+                SuccessMessage = $"Patient '{patient.Name}' has been deleted successfully.";
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Error deleting patient: {ex.Message}";
+            }
+
+            return RedirectToPage(new { viewType = "patients" });
+        }
+
+        public async Task<IActionResult> OnPostDeleteStaffAsync(int id)
+        {
+            try
+            {
+                var staff = await _context.OtherStaffs.FindAsync(id);
+                if (staff == null)
+                {
+                    ErrorMessage = "Staff member not found.";
+                    return RedirectToPage(new { viewType = "staff" });
+                }
+
+                _context.OtherStaffs.Remove(staff);
+                await _context.SaveChangesAsync();
+
+                SuccessMessage = $"Staff member '{staff.Name}' has been deleted successfully.";
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Error deleting staff: {ex.Message}";
+            }
+
+            return RedirectToPage(new { viewType = "staff" });
+        }
+
+        private async Task LoadDataAsync()
         {
             if (ViewType == "doctors")
             {
@@ -93,17 +233,19 @@ namespace HospitalManagement.Web.Pages.Admin
             }
             else if (ViewType == "patients")
             {
-                Patients = await _context.Patients
-                    .Select(p => new PatientViewModel
-                    {
-                        PatientID = p.PatientID,
-                        Name = p.Name,
-                        Phone = p.Phone,
-                        Address = p.Address,
-                        Gender = p.Gender,
-                        BirthDate = p.BirthDate
-                    })
-                    .ToListAsync();
+                var patients = await _context.Patients.ToListAsync();
+                var logins = await _context.LoginTables.Where(l => l.Type == 1).ToListAsync();
+
+                Patients = patients.Select(p => new PatientViewModel
+                {
+                    PatientID = p.PatientID,
+                    Name = p.Name,
+                    Phone = p.Phone,
+                    Address = p.Address,
+                    Gender = p.Gender,
+                    BirthDate = p.BirthDate,
+                    Email = logins.FirstOrDefault(l => l.LoginID == p.PatientID)?.Email
+                }).ToList();
             }
             else if (ViewType == "staff")
             {
@@ -125,4 +267,3 @@ namespace HospitalManagement.Web.Pages.Admin
         }
     }
 }
-
