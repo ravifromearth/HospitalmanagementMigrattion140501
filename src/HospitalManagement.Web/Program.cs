@@ -4,18 +4,48 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
+using Serilog.Formatting.Compact;
+using AWS.Logger.SeriLog;
+using Amazon;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add logging
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Information()
-    .WriteTo.Console()
-    .WriteTo.File("logs/hospital-management-.txt", rollingInterval: RollingInterval.Day)
-    .CreateLogger();
+// Configure Serilog with explicit AWS CloudWatch configuration
+// AWS credentials are loaded from ~/.aws/credentials (default credential chain)
+var awsLogGroupName = builder.Configuration["AWS:CloudWatch:LogGroup"] ?? "/hospital-management/application-logs";
+var awsRegion = builder.Configuration["AWS:Region"] ?? "ap-south-1";
 
-builder.Host.UseSerilog();
+// Create AWS CloudWatch sink configuration
+var awsLoggerConfig = new AWS.Logger.AWSLoggerConfig
+{
+    LogGroup = awsLogGroupName,
+    Region = awsRegion,
+    LogStreamNamePrefix = $"web-app-{Environment.MachineName}-",
+    LibraryLogFileName = "./logs/aws-logger-errors.txt",
+    LibraryLogErrors = true,
+    BatchPushInterval = TimeSpan.FromSeconds(3),
+    BatchSizeInBytes = 100 * 1024 // 100KB batches
+};
+
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .Enrich.FromLogContext()
+    .Enrich.WithMachineName()
+    .Enrich.WithEnvironmentName()
+    .WriteTo.AWSSeriLog(awsLoggerConfig, textFormatter: new CompactJsonFormatter())
+    .CreateBootstrapLogger();
+
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .Enrich.WithMachineName()
+    .Enrich.WithEnvironmentName()
+    .WriteTo.AWSSeriLog(awsLoggerConfig, textFormatter: new CompactJsonFormatter()));
+
+Log.Information("Starting Hospital Management Web Application");
+Log.Information("AWS CloudWatch LogGroup: {LogGroup}, Region: {Region}", awsLogGroupName, awsRegion);
 
 // Add services to the container.
 builder.Services.AddControllers();

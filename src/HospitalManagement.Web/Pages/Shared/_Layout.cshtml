@@ -7,6 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
     @if (ViewData["HideNavbar"] == null || !(bool)ViewData["HideNavbar"])
@@ -50,27 +51,17 @@
                             {
                                 <li class="nav-item">
                                     <a class="nav-link" asp-page="/Doctor/Dashboard">
-                                        <i class="fas fa-home"></i> Home
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-page="/Index">
-                                        <i class="fas fa-bell"></i> Notifications
+                                        <i class="fas fa-home"></i> Dashboard
                                     </a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" asp-page="/Doctor/Appointments">
-                                        <i class="fas fa-search"></i> Current Appointment
+                                        <i class="fas fa-calendar-check"></i> Appointments
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link" asp-page="/Doctor/PatientHistory">
-                                        <i class="fas fa-history"></i> Treatment History
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-page="/Doctor/Bills">
-                                        <i class="fas fa-dollar-sign"></i> Bills History
+                                    <a class="nav-link" asp-page="/Doctor/Patients">
+                                        <i class="fas fa-users"></i> My Patients
                                     </a>
                                 </li>
                             }
@@ -78,22 +69,22 @@
                             {
                                 <li class="nav-item">
                                     <a class="nav-link" asp-page="/Patient/Dashboard">
-                                        <i class="fas fa-home"></i> Home
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-page="/Index">
-                                        <i class="fas fa-bell"></i> Notifications
+                                        <i class="fas fa-home"></i> Dashboard
                                     </a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" asp-page="/Patient/Appointments">
-                                        <i class="fas fa-search"></i> Current Appointment
+                                        <i class="fas fa-calendar-check"></i> My Appointments
                                     </a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link" asp-page="/Patient/TakeAppointment">
-                                        <i class="fas fa-plus"></i> Take Appointment
+                                        <i class="fas fa-plus"></i> Book Appointment
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-page="/Patient/TreatmentHistory">
+                                        <i class="fas fa-notes-medical"></i> Treatment History
                                     </a>
                                 </li>
                                 <li class="nav-item">

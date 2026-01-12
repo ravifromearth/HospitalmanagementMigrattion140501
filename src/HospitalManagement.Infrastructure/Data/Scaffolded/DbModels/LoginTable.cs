@@ -25,4 +25,7 @@ public partial class LoginTable
 
     [InverseProperty("PatientNavigation")]
     public virtual Patient? Patient { get; set; }
+
+    [InverseProperty("Login")]
+    public virtual ICollection<ProfileImage> ProfileImages { get; set; } = new List<ProfileImage>();
 }

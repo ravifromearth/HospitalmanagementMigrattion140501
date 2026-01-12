@@ -1,0 +1,148 @@
+@page "{id:int}"
+@model HospitalManagement.Web.Pages.Admin.EditPatientModel
+@{
+    ViewData["Title"] = "Edit Patient";
+}
+
+<div class="content-area">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-user-injured me-2"></i>Edit Patient</h2>
+            <a asp-page="/Admin/ManageClinic" asp-route-viewType="patients" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">@Model.ErrorMessage</div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success">@Model.SuccessMessage</div>
+        }
+
+        <!-- Single Form for Everything -->
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" asp-for="Input.PatientID" />
+            
+            <div class="row">
+                <!-- Profile Image Section -->
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <i class="fas fa-camera me-2"></i>Profile Photo
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="profile-image-container mb-3">
+                                <img id="profilePreview" 
+                                     src="@(Model.CurrentProfileImageUrl ?? Model.DefaultAvatarUrl)" 
+                                     alt="Profile" 
+                                     class="rounded-circle"
+                                     style="width: 150px; height: 150px; object-fit: cover; border: 3px solid #27ae60;" />
+                            </div>
+
+                            <div class="mb-3">
+                                <input type="file" asp-for="ProfileImage" id="ProfileImage" 
+                                       accept="image/jpeg,image/png,image/gif,image/webp" 
+                                       class="form-control" />
+                                <small class="text-muted">Auto-converts to WebP (max 5MB)</small>
+                            </div>
+
+                            @if (Model.CurrentProfileImageUrl != null)
+                            {
+                                <a href="#" class="btn btn-outline-danger btn-sm w-100"
+                                   onclick="event.preventDefault(); if(confirm('Delete profile image?')) document.getElementById('deleteImageForm').submit();">
+                                    <i class="fas fa-trash me-1"></i>Remove Photo
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patient Details Section -->
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <i class="fas fa-edit me-2"></i>Patient Details
+                        </div>
+                        <div class="card-body">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Input.Name" class="form-label"></label>
+                                    <input asp-for="Input.Name" class="form-control" />
+                                    <span asp-validation-for="Input.Name" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Input.Phone" class="form-label"></label>
+                                    <input asp-for="Input.Phone" class="form-control" />
+                                    <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="Input.BirthDate" class="form-label"></label>
+                                    <input asp-for="Input.BirthDate" type="date" class="form-control" />
+                                    <span asp-validation-for="Input.BirthDate" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Gender</label>
+                                    <div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" asp-for="Input.Gender" value="M" id="genderM">
+                                            <label class="form-check-label" for="genderM">Male</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" asp-for="Input.Gender" value="F" id="genderF">
+                                            <label class="form-check-label" for="genderF">Female</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label asp-for="Input.Address" class="form-label"></label>
+                                <textarea asp-for="Input.Address" class="form-control" rows="2"></textarea>
+                                <span asp-validation-for="Input.Address" class="text-danger small"></span>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-save me-2"></i>Save All Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <!-- Separate form for deleting image only -->
+        <form id="deleteImageForm" method="post" asp-page-handler="DeleteImage" asp-route-id="@Model.Input.PatientID" style="display:none;"></form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('ProfileImage').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('File size must be less than 5MB');
+                    e.target.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('profilePreview').src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+}

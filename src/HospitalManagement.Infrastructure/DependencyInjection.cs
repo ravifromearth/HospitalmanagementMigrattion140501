@@ -4,6 +4,7 @@ using HospitalManagement.Infrastructure.Data.Scaffolded.Context;
 using HospitalManagement.Infrastructure.Mappings;
 using HospitalManagement.Infrastructure.Repositories;
 using HospitalManagement.Infrastructure.Services;
+using HospitalManagement.Infrastructure.Services.S3;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,6 +73,21 @@ namespace HospitalManagement.Infrastructure
             // the scaffolded LoginTable for authentication.
             // NOTE: IAuthService is NOT registered in the Application layer anymore.
             services.AddScoped<IAuthService, LoginTableAuthService>();
+
+            // Add Image Processing Service for converting and compressing images
+            // WHY: Converts uploaded images to WebP format and compresses them
+            // Reduces storage costs and improves load times
+            services.AddSingleton<IImageProcessingService, ImageProcessingService>();
+
+            // Add S3 Storage Service for profile images
+            // WHY: Enables storing user profile images in AWS S3 bucket
+            // Uses credentials from ~/.aws/credentials (default credential chain)
+            services.AddSingleton<IS3StorageService, S3StorageService>();
+
+            // Add Profile Image Service for managing profile images
+            // WHY: Handles database operations for profile images and integrates with S3
+            // Automatically processes images (WebP conversion + compression) before upload
+            services.AddScoped<IProfileImageService, ProfileImageService>();
 
             return services;
         }

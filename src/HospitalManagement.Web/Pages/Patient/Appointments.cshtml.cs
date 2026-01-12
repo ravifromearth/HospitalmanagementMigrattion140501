@@ -51,9 +51,10 @@ namespace HospitalManagement.Web.Pages.Patient
 
         public async Task OnGetAsync()
         {
-            var userIdClaim = User.FindFirst("patient_id")?.Value 
-                           ?? User.FindFirst("uid")?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int patientId))
+            // Get patient ID from LoginId claim (Patient's LoginID = PatientID)
+            var loginIdClaim = User.FindFirst("LoginId") 
+                            ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+            if (loginIdClaim == null || !int.TryParse(loginIdClaim.Value, out int patientId))
             {
                 return;
             }
@@ -98,9 +99,10 @@ namespace HospitalManagement.Web.Pages.Patient
 
         public async Task<IActionResult> OnPostCancelAsync(int appointId)
         {
-            var userIdClaim = User.FindFirst("patient_id")?.Value 
-                           ?? User.FindFirst("uid")?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int patientId))
+            // Get patient ID from LoginId claim
+            var loginIdClaim = User.FindFirst("LoginId") 
+                            ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+            if (loginIdClaim == null || !int.TryParse(loginIdClaim.Value, out int patientId))
             {
                 return RedirectToPage("/Account/Login");
             }

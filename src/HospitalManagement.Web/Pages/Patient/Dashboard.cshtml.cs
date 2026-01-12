@@ -1,8 +1,11 @@
 using HospitalManagement.Infrastructure.Data.Scaffolded.Context;
+using HospitalManagement.Infrastructure.Services.S3;
+using HospitalManagement.Web.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace HospitalManagement.Web.Pages.Patient
 {
@@ -10,15 +13,20 @@ namespace HospitalManagement.Web.Pages.Patient
     public class DashboardModel : PageModel
     {
         private readonly HospitalDbContext _context;
+        private readonly IProfileImageService _profileImageService;
 
-        public DashboardModel(HospitalDbContext context)
+        public DashboardModel(
+            HospitalDbContext context,
+            IProfileImageService profileImageService)
         {
             _context = context;
+            _profileImageService = profileImageService;
         }
 
         public PatientViewModel Patient { get; set; } = new();
         public AppointmentViewModel? CurrentAppointment { get; set; }
         public List<BillViewModel> RecentBills { get; set; } = new();
+        public string ProfileImageUrl { get; set; } = string.Empty;
 
         public class PatientViewModel
         {
@@ -51,11 +59,10 @@ namespace HospitalManagement.Web.Pages.Patient
 
         public async Task<IActionResult> OnGetAsync()
         {
-            // Get patient ID from claims
-            var patientIdClaim = User.Claims.FirstOrDefault(c => c.Type == "patient_id")
-                              ?? User.Claims.FirstOrDefault(c => c.Type == "uid");
+            // Get patient ID from claims - use LoginId claim
+            var loginIdClaim = User.FindFirst("LoginId") ?? User.FindFirst(ClaimTypes.NameIdentifier);
             
-            if (patientIdClaim == null || !int.TryParse(patientIdClaim.Value, out var patientId))
+            if (loginIdClaim == null || !int.TryParse(loginIdClaim.Value, out var patientId))
             {
                 return RedirectToPage("/Account/Login");
             }
@@ -87,6 +94,10 @@ namespace HospitalManagement.Web.Pages.Patient
             {
                 Patient.Email = login.Email;
             }
+
+            // Get profile image
+            var profileImage = await _profileImageService.GetProfileImageAsync(patientId);
+            ProfileImageUrl = profileImage?.PreSignedUrl ?? AvatarHelper.GetAvatarUrl(null, patientId);
 
             // Get current/pending appointment
             CurrentAppointment = await _context.Appointments

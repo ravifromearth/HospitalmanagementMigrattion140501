@@ -48,8 +48,11 @@ namespace HospitalManagement.Web.Pages.Account
                 ModelState.AddModelError(string.Empty, ErrorMessage);
             }
 
-            // Clear the existing external cookie
-            await HttpContext.SignOutAsync();
+            // Clear the existing external cookie if user is already authenticated
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                await HttpContext.SignOutAsync("Cookie");
+            }
 
             ReturnUrl = returnUrl;
         }
@@ -60,42 +63,74 @@ namespace HospitalManagement.Web.Pages.Account
 
             if (ModelState.IsValid)
             {
-                // Use the AuthService to authenticate
-                var loginDto = new LoginDto
+                try
                 {
-                    Email = Input.Email,
-                    Password = Input.Password
-                };
+                    // Use the AuthService to authenticate
+                    var loginDto = new LoginDto
+                    {
+                        Email = Input.Email,
+                        Password = Input.Password
+                    };
 
-                var result = await _authService.LoginAsync(loginDto);
+                    var result = await _authService.LoginAsync(loginDto);
 
-                if (result != null)
-                {
-                    // Parse the JWT token to get claims
-                    var tokenHandler = new JwtSecurityTokenHandler();
-                    var token = tokenHandler.ReadJwtToken(result.Token);
+                    if (result != null)
+                    {
+                        // Parse the JWT token to get claims
+                        var tokenHandler = new JwtSecurityTokenHandler();
+                        var token = tokenHandler.ReadJwtToken(result.Token);
 
-                    // Create claims identity
-                    var claims = token.Claims.ToList();
-                    var identity = new ClaimsIdentity(claims, "Cookie");
-                    var principal = new ClaimsPrincipal(identity);
+                        // Create claims identity
+                        var claims = token.Claims.ToList();
+                        var identity = new ClaimsIdentity(claims, "Cookie");
+                        var principal = new ClaimsPrincipal(identity);
 
-                    // Sign in
-                    await HttpContext.SignInAsync("Cookie", principal,
-                        new AuthenticationProperties
+                        // Sign in
+                        await HttpContext.SignInAsync("Cookie", principal,
+                            new AuthenticationProperties
+                            {
+                                IsPersistent = Input.RememberMe,
+                                ExpiresUtc = System.DateTimeOffset.UtcNow.AddMinutes(30)
+                            });
+
+                        // Store tokens in session (optional - may not be configured)
+                        try
                         {
-                            IsPersistent = Input.RememberMe,
-                            ExpiresUtc = System.DateTimeOffset.UtcNow.AddMinutes(30)
-                        });
+                            HttpContext.Session.SetString("AccessToken", result.Token);
+                            HttpContext.Session.SetString("RefreshToken", result.RefreshToken);
+                        }
+                        catch
+                        {
+                            // Session not configured - ignore
+                        }
 
-                    // Store tokens in session
-                    HttpContext.Session.SetString("AccessToken", result.Token);
-                    HttpContext.Session.SetString("RefreshToken", result.RefreshToken);
+                        // Redirect based on user role
+                        var roleClaim = claims.FirstOrDefault(c => c.Type == ClaimTypes.Role || c.Type == "role");
+                        var userRole = roleClaim?.Value?.ToLower();
 
-                    return LocalRedirect(returnUrl);
+                        // Role-based redirect
+                        var redirectUrl = userRole switch
+                        {
+                            "admin" => "/Admin/Dashboard",
+                            "doctor" => "/Doctor/Dashboard",
+                            "patient" => "/Patient/Dashboard",
+                            _ => returnUrl
+                        };
+
+                        return LocalRedirect(redirectUrl);
+                    }
+
+                    ModelState.AddModelError(string.Empty, "Invalid email or password.");
                 }
-
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                catch (InvalidOperationException ex)
+                {
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                }
+                catch (Exception ex)
+                {
+                    ModelState.AddModelError(string.Empty, $"Login failed: {ex.Message}");
+                }
+                
                 return Page();
             }
 

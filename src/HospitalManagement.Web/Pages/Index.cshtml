@@ -2,153 +2,19 @@
 @model IndexModel
 @{
     ViewData["Title"] = "Home";
-    ViewData["HideNavbar"] = !User.Identity?.IsAuthenticated;
-    ViewData["HideFooter"] = !User.Identity?.IsAuthenticated;
 }
 
-@if (!User.Identity?.IsAuthenticated == true)
-{
-    <div class="auth-background">
-        <div class="container">
-            <!-- Page Header -->
-            <div class="page-header">
-                <h1><strong>MedicX 4 Health Care</strong> <span>Login & Registration Form</span></h1>
-                <p>This is a free "<strong>Login and Registration form</strong>" for Health Care Clinic.</p>
-            </div>
-
-            <!-- Login and Registration Cards -->
-            <div class="row justify-content-center">
-                <!-- Login Card -->
-                <div class="col-lg-5 col-md-6">
-                    <div class="auth-card position-relative">
-                        <i class="fas fa-key icon-float"></i>
-                        <h4>Login to our Website</h4>
-                        <p class="subtitle">Enter Email and Password to log in:</p>
-
-                        <form method="post" asp-page="/Account/Login">
-                            <input type="email" class="form-control" name="Input.Email" placeholder="Email" required />
-                            <input type="password" class="form-control" name="Input.Password" placeholder="Password" required />
-                            <input type="hidden" name="Input.RememberMe" value="false" />
-                            <button type="submit" class="btn btn-primary">Login</button>
-                        </form>
-
-                        <div class="text-center mt-4">
-                            <p class="text-muted">...or login with:</p>
-                            <a href="#" class="btn btn-dark btn-sm">
-                                <i class="fab fa-facebook-f me-2"></i>Facebook
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Registration Card -->
-                <div class="col-lg-5 col-md-6">
-                    <div class="auth-card position-relative">
-                        <i class="fas fa-pencil-alt icon-float"></i>
-                        <h4>Sign up now</h4>
-                        <p class="subtitle">Fill in the form below to get instant access:</p>
-
-                        <form method="post" asp-page="/Account/Register">
-                            <input type="text" class="form-control" name="Input.FullName" placeholder="Name" required />
-                            <input type="date" class="form-control" name="Input.BirthDate" placeholder="Birth Date (dd-mm-yyyy)" />
-                            <input type="email" class="form-control" name="Input.Email" placeholder="Email : person@example.com" required />
-                            <input type="password" class="form-control" name="Input.Password" placeholder="Enter New Password" required />
-                            <input type="password" class="form-control" name="Input.ConfirmPassword" placeholder="Confirm Password" required />
-                            <input type="tel" class="form-control" name="Input.Phone" placeholder="Phone Number (11 Digits)" maxlength="11" />
-                            
-                            <div class="gender-options">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="Input.Gender" value="M" id="genderMale" checked>
-                                    <label class="form-check-label" for="genderMale">Male</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="Input.Gender" value="F" id="genderFemale">
-                                    <label class="form-check-label" for="genderFemale">Female</label>
-                                </div>
-                            </div>
-
-                            <textarea class="form-control" name="Input.Address" placeholder="Address" rows="2"></textarea>
-                            
-                            <button type="submit" class="btn btn-primary mt-3">SignUp</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+<div class="content-area">
+    <div class="container py-5 text-center">
+        <h2>Welcome to MedicX4 Health Care</h2>
+        <p class="text-muted">Redirecting to your dashboard...</p>
+        <div class="mt-4">
+            <a asp-page="/Account/Login" class="btn btn-primary me-2">
+                <i class="fas fa-sign-in-alt me-2"></i>Login
+            </a>
+            <a asp-page="/Account/Register" class="btn btn-outline-primary">
+                <i class="fas fa-user-plus me-2"></i>Register
+            </a>
         </div>
     </div>
-}
-else
-{
-    <!-- Authenticated User Home Page -->
-    <div class="content-area">
-        <div class="container py-4">
-            <h2>Welcome to MedicX4 Health Care</h2>
-            
-            @if (User.IsInRole("Patient"))
-            {
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="stat-card">
-                            <i class="fas fa-calendar-check fa-2x mb-3 text-teal"></i>
-                            <h5>My Appointments</h5>
-                            <p>View and manage your appointments</p>
-                            <a asp-page="/Patient/Appointments" class="btn btn-teal btn-sm mt-2">View</a>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="stat-card">
-                            <i class="fas fa-file-medical fa-2x mb-3 text-teal"></i>
-                            <h5>Treatment History</h5>
-                            <p>Access your medical records</p>
-                            <a asp-page="/Patient/TreatmentHistory" class="btn btn-teal btn-sm mt-2">View</a>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="stat-card">
-                            <i class="fas fa-file-invoice-dollar fa-2x mb-3 text-teal"></i>
-                            <h5>Bills</h5>
-                            <p>View your billing history</p>
-                            <a asp-page="/Patient/Bills" class="btn btn-teal btn-sm mt-2">View</a>
-                        </div>
-                    </div>
-                </div>
-            }
-            else if (User.IsInRole("Doctor"))
-            {
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="stat-card">
-                            <i class="fas fa-calendar-check fa-2x mb-3 text-teal"></i>
-                            <h5>Appointments</h5>
-                            <p>Manage patient appointments</p>
-                            <a asp-page="/Doctor/Appointments" class="btn btn-teal btn-sm mt-2">View</a>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="stat-card">
-                            <i class="fas fa-users fa-2x mb-3 text-teal"></i>
-                            <h5>Patient History</h5>
-                            <p>Access patient records</p>
-                            <a asp-page="/Doctor/PatientHistory" class="btn btn-teal btn-sm mt-2">View</a>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="stat-card">
-                            <i class="fas fa-file-invoice-dollar fa-2x mb-3 text-teal"></i>
-                            <h5>Bills</h5>
-                            <p>Generate and view bills</p>
-                            <a asp-page="/Doctor/Bills" class="btn btn-teal btn-sm mt-2">View</a>
-                        </div>
-                    </div>
-                </div>
-            }
-            else if (User.IsInRole("Admin"))
-            {
-                <p class="text-center text-muted">Go to Dashboard to manage the clinic.</p>
-                <div class="text-center">
-                    <a asp-page="/Admin/Dashboard" class="btn btn-teal btn-lg">Go to Dashboard</a>
-                </div>
-            }
-        </div>
-    </div>
-}
+</div>

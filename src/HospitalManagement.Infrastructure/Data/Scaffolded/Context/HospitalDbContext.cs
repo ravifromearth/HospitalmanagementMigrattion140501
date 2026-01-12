@@ -24,6 +24,8 @@ public partial class HospitalDbContext : DbContext
 
     public virtual DbSet<Patient> Patients { get; set; }
 
+    public virtual DbSet<ProfileImage> ProfileImages { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Appointment>(entity =>
@@ -93,6 +95,28 @@ public partial class HospitalDbContext : DbContext
             entity.HasOne(d => d.PatientNavigation).WithOne(p => p.Patient)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__Patient__Gender__3A81B327");
+        });
+
+        modelBuilder.Entity<ProfileImage>(entity =>
+        {
+            entity.HasKey(e => e.ImageID).HasName("PK_ProfileImages");
+
+            entity.HasIndex(e => e.LoginID, "IX_ProfileImages_LoginID");
+
+            entity.HasIndex(e => e.IsActive, "IX_ProfileImages_IsActive")
+                .HasFilter("[IsActive] = 1");
+
+            entity.HasIndex(e => e.LoginID, "IX_ProfileImages_LoginID_Active")
+                .IsUnique()
+                .HasFilter("[IsActive] = 1");
+
+            entity.Property(e => e.UploadedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+
+            entity.HasOne(d => d.Login).WithMany(p => p.ProfileImages)
+                .HasForeignKey(d => d.LoginID)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_ProfileImages_LoginTable");
         });
 
         OnModelCreatingPartial(modelBuilder);

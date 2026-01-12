@@ -1,0 +1,174 @@
+@page
+@model HospitalManagement.Web.Pages.Patient.TreatmentHistoryModel
+@{
+    ViewData["Title"] = "Treatment History";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-notes-medical text-primary me-2"></i>My Treatment History
+        </h2>
+        <a href="/Patient/Dashboard" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+
+    @if (Model.TreatmentRecords.Any())
+    {
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h3 class="mb-0">@Model.TreatmentRecords.Count</h3>
+                        <p class="mb-0">Total Treatments</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h3 class="mb-0">@Model.TreatmentRecords.Count(t => t.BillStatus == "Paid")</h3>
+                        <p class="mb-0">Bills Paid</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-warning text-dark">
+                    <div class="card-body text-center">
+                        <h3 class="mb-0">@Model.TreatmentRecords.Count(t => t.BillStatus == "Pending")</h3>
+                        <p class="mb-0">Bills Pending</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Treatment Records</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="accordion" id="treatmentAccordion">
+                    @foreach (var (record, index) in Model.TreatmentRecords.Select((r, i) => (r, i)))
+                    {
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button @(index > 0 ? "collapsed" : "")" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#treatment-@index">
+                                    <div class="d-flex w-100 justify-content-between align-items-center pe-3">
+                                        <div>
+                                            <i class="fas fa-calendar me-2 text-primary"></i>
+                                            <strong>@(record.Date?.ToString("MMMM dd, yyyy") ?? "N/A")</strong>
+                                        </div>
+                                        <div>
+                                            @if (!string.IsNullOrEmpty(record.Disease))
+                                            {
+                                                <span class="badge bg-info me-2">@record.Disease</span>
+                                            }
+                                            <span class="text-muted">Dr. @record.DoctorName</span>
+                                        </div>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="treatment-@index" class="accordion-collapse collapse @(index == 0 ? "show" : "")" 
+                                 data-bs-parent="#treatmentAccordion">
+                                <div class="accordion-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="info-card mb-3">
+                                                <h6 class="text-primary"><i class="fas fa-user-md me-2"></i>Doctor Details</h6>
+                                                <p class="mb-1"><strong>Name:</strong> Dr. @record.DoctorName</p>
+                                                <p class="mb-0"><strong>Department:</strong> @(record.Department ?? "N/A")</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="info-card mb-3">
+                                                <h6 class="text-primary"><i class="fas fa-receipt me-2"></i>Billing</h6>
+                                                <p class="mb-1"><strong>Amount:</strong> @(record.BillAmount.HasValue ? $"₹{record.BillAmount:N2}" : "N/A")</p>
+                                                <p class="mb-0">
+                                                    <strong>Status:</strong> 
+                                                    @if (record.BillStatus == "Paid")
+                                                    {
+                                                        <span class="badge bg-success">Paid</span>
+                                                    }
+                                                    else if (record.BillStatus == "Pending")
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Pending</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary">@(record.BillStatus ?? "N/A")</span>
+                                                    }
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <hr />
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <h6 class="text-muted"><i class="fas fa-stethoscope me-2"></i>Diagnosis</h6>
+                                            <p class="mb-0">@(record.Disease ?? "Not specified")</p>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <h6 class="text-muted"><i class="fas fa-chart-line me-2"></i>Progress</h6>
+                                            <p class="mb-0">@(record.Progress ?? "Not specified")</p>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <h6 class="text-muted"><i class="fas fa-prescription me-2"></i>Prescription</h6>
+                                            <p class="mb-0">@(record.Prescription ?? "Not specified")</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-folder-open fa-5x text-muted mb-4"></i>
+                <h4 class="text-muted">No Treatment History Yet</h4>
+                <p class="text-muted">Your completed treatment records will appear here.</p>
+                <a href="/Patient/TakeAppointment" class="btn btn-primary mt-3">
+                    <i class="fas fa-calendar-plus me-2"></i>Book an Appointment
+                </a>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .info-card {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        .accordion-button:not(.collapsed) {
+            background-color: #e7f3ff;
+            color: #0d6efd;
+        }
+        
+        .accordion-item {
+            border: none;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .accordion-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+}

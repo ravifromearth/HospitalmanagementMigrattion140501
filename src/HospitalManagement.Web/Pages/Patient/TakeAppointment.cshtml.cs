@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
 
 namespace HospitalManagement.Web.Pages.Patient
@@ -12,10 +13,12 @@ namespace HospitalManagement.Web.Pages.Patient
     public class TakeAppointmentModel : PageModel
     {
         private readonly HospitalDbContext _context;
+        private readonly ILogger<TakeAppointmentModel> _logger;
 
-        public TakeAppointmentModel(HospitalDbContext context)
+        public TakeAppointmentModel(HospitalDbContext context, ILogger<TakeAppointmentModel> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         [BindProperty(SupportsGet = true)]
@@ -93,10 +96,10 @@ namespace HospitalManagement.Web.Pages.Patient
 
             try
             {
-                // Get current patient ID from claims (try multiple claim names for compatibility)
-                var userIdClaim = User.FindFirst("patient_id")?.Value 
-                               ?? User.FindFirst("uid")?.Value;
-                if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int patientId))
+                // Get current patient ID from LoginId claim
+                var loginIdClaim = User.FindFirst("LoginId") 
+                                ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+                if (loginIdClaim == null || !int.TryParse(loginIdClaim.Value, out int patientId))
                 {
                     ErrorMessage = "Unable to identify patient. Please log in again.";
                     return RedirectToPage("/Account/Login");
@@ -131,7 +134,16 @@ namespace HospitalManagement.Web.Pages.Patient
                     return Page();
                 }
 
-                // Create new appointment - let the database generate AppointID
+                // Get doctor name before inserting
+                var doctor = await _context.Doctors.FindAsync(Input.DoctorID);
+                if (doctor == null)
+                {
+                    ErrorMessage = "Selected doctor not found.";
+                    await LoadDepartmentsAsync();
+                    return Page();
+                }
+
+                // Create appointment using EF Core
                 var appointment = new Appointment
                 {
                     DoctorID = Input.DoctorID,
@@ -144,21 +156,28 @@ namespace HospitalManagement.Web.Pages.Patient
                     FeedbackStatus = 0
                 };
 
-                // Use raw SQL to insert and let DB handle identity
-                await _context.Database.ExecuteSqlRawAsync(
-                    @"INSERT INTO Appointment (DoctorID, PatientID, Date, Appointment_Status, Bill_Status, DoctorNotification, PatientNotification, FeedbackStatus) 
-                      VALUES ({0}, {1}, {2}, {3}, {4}, {5}, {6}, {7})",
-                    Input.DoctorID, patientId, Input.AppointmentDateTime, 0, "Unpaid", 1, 0, 0);
+                _context.Appointments.Add(appointment);
+                await _context.SaveChangesAsync();
 
-                // Get doctor name for success message
-                var doctor = await _context.Doctors.FindAsync(Input.DoctorID);
-                SuccessMessage = $"Appointment request sent to Dr. {doctor?.Name ?? "Doctor"} for {Input.AppointmentDateTime:MMM dd, yyyy h:mm tt}. Waiting for approval.";
+                _logger.LogInformation("Appointment created successfully. AppointID: {AppointID}, DoctorID: {DoctorID}, PatientID: {PatientID}", 
+                    appointment.AppointID, Input.DoctorID, patientId);
+
+                SuccessMessage = $"Appointment request sent to Dr. {doctor.Name} for {Input.AppointmentDateTime:MMM dd, yyyy h:mm tt}. Waiting for approval.";
 
                 return RedirectToPage("/Patient/Appointments");
             }
             catch (Exception ex)
             {
+                // Log full exception details for debugging
+                _logger.LogError(ex, "Error booking appointment. DoctorID: {DoctorId}, Date: {Date}, Error: {Error}", 
+                    Input.DoctorID, Input.AppointmentDateTime, ex.ToString());
+                
                 ErrorMessage = $"Error booking appointment: {ex.Message}";
+                if (ex.InnerException != null)
+                {
+                    ErrorMessage += $" ({ex.InnerException.Message})";
+                }
+                
                 await LoadDepartmentsAsync();
                 if (SelectedDepartment.HasValue)
                 {

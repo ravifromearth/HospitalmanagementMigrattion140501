@@ -1,0 +1,404 @@
+@page
+@model HospitalManagement.Web.Pages.Account.ProfileModel
+@using HospitalManagement.Web.Helpers
+@{
+    ViewData["Title"] = "My Profile";
+    var avatarUrl = AvatarHelper.GetAvatarUrl(Model.ProfileImageUrl, Model.LoginId);
+}
+
+<div class="profile-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Profile Header Card -->
+            <div class="card profile-header-card mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 text-center">
+                            <div class="profile-image-wrapper">
+                                <img src="@avatarUrl" alt="Profile" class="profile-image" id="profileImg" />
+                                <div class="profile-image-overlay">
+                                    <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                                        <i class="fas fa-camera"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <h2 class="profile-name">@Model.UserName</h2>
+                            <span class="badge role-badge role-@Model.Role.ToLower()">@Model.Role</span>
+                            <p class="profile-email mt-2">
+                                <i class="fas fa-envelope me-2"></i>@Model.Email
+                            </p>
+                            @if (!string.IsNullOrEmpty(Model.Phone))
+                            {
+                                <p class="profile-phone">
+                                    <i class="fas fa-phone me-2"></i>@Model.Phone
+                                </p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@Model.SuccessMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@Model.ErrorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Profile Details -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card profile-details-card mb-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-user-circle me-2"></i>Personal Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="info-row">
+                                <span class="info-label">Full Name</span>
+                                <span class="info-value">@Model.UserName</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Email</span>
+                                <span class="info-value">@Model.Email</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.Gender))
+                            {
+                                <div class="info-row">
+                                    <span class="info-label">Gender</span>
+                                    <span class="info-value">@Model.Gender</span>
+                                </div>
+                            }
+                            @if (Model.BirthDate.HasValue)
+                            {
+                                <div class="info-row">
+                                    <span class="info-label">Date of Birth</span>
+                                    <span class="info-value">@Model.BirthDate.Value.ToString("MMMM dd, yyyy")</span>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.Address))
+                            {
+                                <div class="info-row">
+                                    <span class="info-label">Address</span>
+                                    <span class="info-value">@Model.Address</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Role == "Doctor")
+                {
+                    <div class="col-md-6">
+                        <div class="card profile-details-card mb-4">
+                            <div class="card-header">
+                                <h5><i class="fas fa-stethoscope me-2"></i>Professional Information</h5>
+                            </div>
+                            <div class="card-body">
+                                @if (!string.IsNullOrEmpty(Model.Department))
+                                {
+                                    <div class="info-row">
+                                        <span class="info-label">Department</span>
+                                        <span class="info-value">@Model.Department</span>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.Specialization))
+                                {
+                                    <div class="info-row">
+                                        <span class="info-label">Specialization</span>
+                                        <span class="info-value">@Model.Specialization</span>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.Qualification))
+                                {
+                                    <div class="info-row">
+                                        <span class="info-label">Qualification</span>
+                                        <span class="info-value">@Model.Qualification</span>
+                                    </div>
+                                }
+                                @if (Model.Experience.HasValue)
+                                {
+                                    <div class="info-row">
+                                        <span class="info-label">Experience</span>
+                                        <span class="info-value">@Model.Experience years</span>
+                                    </div>
+                                }
+                                @if (Model.Charges.HasValue)
+                                {
+                                    <div class="info-row">
+                                        <span class="info-label">Consultation Fee</span>
+                                        <span class="info-value">₹@Model.Charges.Value.ToString("N2")</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-md-6">
+                        <div class="card profile-details-card mb-4">
+                            <div class="card-header">
+                                <h5><i class="fas fa-cog me-2"></i>Account Settings</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="info-row">
+                                    <span class="info-label">Account ID</span>
+                                    <span class="info-value">#@Model.LoginId</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Account Type</span>
+                                    <span class="info-value">@Model.Role</span>
+                                </div>
+                                <div class="mt-3">
+                                    <a href="/Account/ChangePassword" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-key me-1"></i> Change Password
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Image Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadModalLabel">
+                    <i class="fas fa-camera me-2"></i>Update Profile Picture
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" asp-page-handler="UploadImage" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <div class="preview-wrapper">
+                            <img id="imagePreview" src="@(Model.ProfileImageUrl ?? "#")" 
+                                 alt="Preview" 
+                                 style="display: @(string.IsNullOrEmpty(Model.ProfileImageUrl) ? "none" : "block")" />
+                            <div id="previewPlaceholder" class="preview-placeholder" 
+                                 style="display: @(string.IsNullOrEmpty(Model.ProfileImageUrl) ? "flex" : "none")">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <span>Select an image</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="profileImage" class="form-label">Choose Image</label>
+                        <input type="file" class="form-control" id="profileImage" name="profileImage" 
+                               accept=".jpg,.jpeg,.png,.gif,.webp" required />
+                        <div class="form-text">
+                            Allowed formats: JPG, PNG, GIF, WebP. Max size: 5 MB.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                    {
+                        <button type="button" class="btn btn-outline-danger me-auto" 
+                                onclick="document.getElementById('deleteForm').submit();">
+                            <i class="fas fa-trash me-1"></i>Remove
+                        </button>
+                    }
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload me-1"></i>Upload
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden delete form -->
+<form id="deleteForm" method="post" asp-page-handler="DeleteImage" style="display: none;"></form>
+
+@section Styles {
+    <style>
+        .profile-container {
+            padding: 2rem 0;
+        }
+
+        .profile-header-card {
+            background: linear-gradient(135deg, #1a5f7a 0%, #159895 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+        }
+
+        .profile-image-wrapper {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+        }
+
+        .profile-image {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .profile-image-placeholder {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 4px solid white;
+        }
+
+        .profile-image-placeholder i {
+            font-size: 4rem;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .profile-image-overlay {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+        }
+
+        .profile-image-overlay .btn {
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-name {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .role-badge {
+            padding: 0.35rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .role-patient { background: #4CAF50; color: white; }
+        .role-doctor { background: #2196F3; color: white; }
+        .role-admin { background: #FF9800; color: white; }
+
+        .profile-email, .profile-phone {
+            margin-bottom: 0.25rem;
+            opacity: 0.9;
+        }
+
+        .profile-details-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .profile-details-card .card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            padding: 1rem 1.25rem;
+        }
+
+        .profile-details-card .card-header h5 {
+            margin: 0;
+            color: #1a5f7a;
+            font-size: 1rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #212529;
+            text-align: right;
+        }
+
+        /* Modal styles */
+        .preview-wrapper {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #f8f9fa;
+            border: 3px dashed #dee2e6;
+        }
+
+        .preview-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+        }
+
+        .preview-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        document.getElementById('profileImage').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('imagePreview');
+                    const placeholder = document.getElementById('previewPlaceholder');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    placeholder.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+}

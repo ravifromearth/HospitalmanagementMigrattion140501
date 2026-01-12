@@ -1,0 +1,271 @@
+@page "{id:int}"
+@model HospitalManagement.Web.Pages.Doctor.ViewAppointmentModel
+@using HospitalManagement.Web.Helpers
+@{
+    ViewData["Title"] = "View Appointment";
+    var patientAvatarUrl = AvatarHelper.GetAvatarUrl(Model.PatientProfileImageUrl, Model.PatientId ?? 0);
+    var statusText = Model.AppointmentStatus switch
+    {
+        0 => "Pending",
+        1 => "Approved",
+        2 => "Completed",
+        3 => "Cancelled",
+        _ => "Unknown"
+    };
+    var statusBadgeClass = Model.AppointmentStatus switch
+    {
+        0 => "bg-warning text-dark",
+        1 => "bg-primary",
+        2 => "bg-success",
+        3 => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Doctor/Dashboard">Dashboard</a></li>
+            <li class="breadcrumb-item active">Appointment #@Model.AppointmentId</li>
+        </ol>
+    </nav>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i>@Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i>@Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Appointment & Patient Info -->
+        <div class="col-lg-4 mb-4">
+            <!-- Appointment Status Card -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Appointment</h5>
+                    <span class="badge @statusBadgeClass">@statusText</span>
+                </div>
+                <div class="card-body">
+                    <p><strong>ID:</strong> #@Model.AppointmentId</p>
+                    <p><strong>Date:</strong> @(Model.AppointmentDate?.ToString("MMMM dd, yyyy") ?? "N/A")</p>
+                    <p><strong>Time:</strong> @(Model.AppointmentDate?.ToString("hh:mm tt") ?? "N/A")</p>
+                    
+                    @if (Model.AppointmentStatus == 0)
+                    {
+                        <div class="d-grid gap-2 mt-3">
+                            <form method="post" asp-page-handler="Approve">
+                                <input type="hidden" name="appointmentId" value="@Model.AppointmentId" />
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-check me-2"></i>Approve Appointment
+                                </button>
+                            </form>
+                        </div>
+                    }
+                    else if (Model.AppointmentStatus == 1)
+                    {
+                        <div class="d-grid gap-2 mt-3">
+                            <form method="post" asp-page-handler="Complete">
+                                <input type="hidden" name="appointmentId" value="@Model.AppointmentId" />
+                                <button type="submit" class="btn btn-success w-100"
+                                        onclick="return confirm('Mark this appointment as completed?');">
+                                    <i class="fas fa-check-double me-2"></i>Mark as Completed
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Patient Info Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Patient Information</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <img src="@patientAvatarUrl" alt="@Model.PatientName" 
+                             class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;" />
+                    </div>
+                    <h5>@Model.PatientName</h5>
+                    <p class="text-muted mb-2">Patient ID: #@Model.PatientId</p>
+                    
+                    <hr />
+                    
+                    <div class="text-start">
+                        @if (!string.IsNullOrEmpty(Model.PatientPhone))
+                        {
+                            <p><i class="fas fa-phone me-2 text-primary"></i>@Model.PatientPhone</p>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.PatientGender))
+                        {
+                            <p><i class="fas fa-venus-mars me-2 text-primary"></i>@Model.PatientGender</p>
+                        }
+                        @if (Model.PatientBirthDate.HasValue)
+                        {
+                            var age = DateTime.Today.Year - Model.PatientBirthDate.Value.Year;
+                            <p><i class="fas fa-birthday-cake me-2 text-primary"></i>@age years old</p>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.PatientAddress))
+                        {
+                            <p><i class="fas fa-map-marker-alt me-2 text-primary"></i>@Model.PatientAddress</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Treatment & History -->
+        <div class="col-lg-8">
+            <!-- Treatment Form -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-notes-medical me-2"></i>Treatment Details</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-page-handler="SaveTreatment">
+                        <input type="hidden" asp-for="Treatment.AppointmentId" value="@Model.AppointmentId" />
+                        
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Diagnosis / Disease</label>
+                                <input type="text" class="form-control" asp-for="Treatment.Disease" 
+                                       placeholder="Enter diagnosis or disease" maxlength="100" />
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Progress / Notes</label>
+                                <textarea class="form-control" asp-for="Treatment.Progress" rows="3"
+                                          placeholder="Enter treatment progress or notes" maxlength="100"></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Prescription</label>
+                                <textarea class="form-control" asp-for="Treatment.Prescription" rows="3"
+                                          placeholder="Enter prescription details" maxlength="100"></textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Bill Amount (₹)</label>
+                                <input type="number" class="form-control" asp-for="Treatment.BillAmount" 
+                                       step="0.01" min="0" placeholder="Enter bill amount" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Current Bill Status</label>
+                                <input type="text" class="form-control" value="@(Model.BillStatus ?? "N/A")" readonly />
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Save Treatment Details
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Patient History -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Patient Medical History
+                        @if (Model.PatientHistory.Any())
+                        {
+                            <span class="badge bg-secondary ms-2">@Model.PatientHistory.Count records</span>
+                        }
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.PatientHistory.Any())
+                    {
+                        <div class="accordion" id="historyAccordion">
+                            @foreach (var (history, index) in Model.PatientHistory.Select((h, i) => (h, i)))
+                            {
+                                var historyStatusText = history.Status switch
+                                {
+                                    2 => "Completed",
+                                    3 => "Cancelled",
+                                    _ => "Other"
+                                };
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed" type="button" 
+                                                data-bs-toggle="collapse" data-bs-target="#history-@index">
+                                            <span class="me-3">
+                                                <i class="fas fa-calendar me-2"></i>
+                                                @(history.Date?.ToString("MMM dd, yyyy") ?? "N/A")
+                                            </span>
+                                            <span class="text-muted me-3">Dr. @history.DoctorName</span>
+                                            @if (!string.IsNullOrEmpty(history.Disease))
+                                            {
+                                                <span class="badge bg-info">@history.Disease</span>
+                                            }
+                                        </button>
+                                    </h2>
+                                    <div id="history-@index" class="accordion-collapse collapse" 
+                                         data-bs-parent="#historyAccordion">
+                                        <div class="accordion-body">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <p><strong>Disease:</strong> @(history.Disease ?? "N/A")</p>
+                                                    <p><strong>Progress:</strong> @(history.Progress ?? "N/A")</p>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <p><strong>Prescription:</strong> @(history.Prescription ?? "N/A")</p>
+                                                    <p><strong>Bill:</strong> @(history.BillAmount.HasValue ? $"₹{history.BillAmount:N2}" : "N/A")</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-folder-open fa-3x mb-3"></i>
+                            <p>No previous medical history for this patient</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .accordion-button:not(.collapsed) {
+            background-color: #e7f3ff;
+            color: #0d6efd;
+        }
+    </style>
+}

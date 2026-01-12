@@ -1,0 +1,116 @@
+@page
+@model HospitalManagement.Web.Pages.Doctor.PatientsModel
+@using HospitalManagement.Web.Helpers
+@{
+    ViewData["Title"] = "My Patients";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-users text-primary me-2"></i>My Patients</h2>
+        <span class="badge bg-primary fs-6">@Model.Patients.Count patients</span>
+    </div>
+
+    @if (Model.Patients.Any())
+    {
+        <div class="row">
+            @foreach (var patient in Model.Patients)
+            {
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card patient-card h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="patient-avatar me-3">
+                                    <img src="@AvatarHelper.GetAvatarUrl(patient.ProfileImageUrl, patient.PatientId)" alt="@patient.Name" />
+                                </div>
+                                <div>
+                                    <h5 class="mb-0">@patient.Name</h5>
+                                    <small class="text-muted">
+                                        @patient.Gender, @(patient.Age ?? 0) years old
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <div class="patient-info">
+                                @if (!string.IsNullOrEmpty(patient.Phone))
+                                {
+                                    <p class="mb-1">
+                                        <i class="fas fa-phone me-2 text-primary"></i>@patient.Phone
+                                    </p>
+                                }
+                                <p class="mb-1">
+                                    <i class="fas fa-calendar-check me-2 text-success"></i>
+                                    @patient.AppointmentCount appointments
+                                </p>
+                                @if (patient.LastVisit.HasValue)
+                                {
+                                    <p class="mb-0">
+                                        <i class="fas fa-clock me-2 text-warning"></i>
+                                        Last visit: @patient.LastVisit.Value.ToString("MMM dd, yyyy")
+                                    </p>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="/Admin/ViewProfile/patient/@patient.PatientId" class="btn btn-outline-primary btn-sm w-100">
+                                <i class="fas fa-eye me-2"></i>View Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-users fa-5x text-muted mb-4"></i>
+                <h4 class="text-muted">No Patients Yet</h4>
+                <p class="text-muted">Patients who book appointments with you will appear here.</p>
+            </div>
+        </div>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .patient-card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .patient-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+        }
+        
+        .patient-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .patient-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .patient-avatar i {
+            font-size: 1.5rem;
+            color: #6c757d;
+        }
+        
+        .patient-info {
+            font-size: 0.9rem;
+        }
+    </style>
+}

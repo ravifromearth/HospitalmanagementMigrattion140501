@@ -19,6 +19,11 @@
     --danger-red: #dc3545;
 }
 
+/* Hide empty validation summary */
+.validation-summary-valid {
+    display: none !important;
+}
+
 /* Global Styles */
 html {
     font-size: 14px;

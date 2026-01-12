@@ -6,6 +6,48 @@
     ViewData["HideFooter"] = true;
 }
 
+<style>
+    .profile-upload-section {
+        margin-bottom: 1rem;
+    }
+    
+    .profile-preview-wrapper {
+        display: block;
+        width: 100px;
+        height: 100px;
+        margin: 0 auto;
+        position: relative;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 3px solid #3498db;
+        cursor: pointer;
+        transition: border-color 0.3s;
+    }
+    
+    .profile-preview-wrapper:hover {
+        border-color: #2980b9;
+    }
+    
+    .profile-preview-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .profile-preview-wrapper .upload-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(52, 152, 219, 0.9);
+        color: white;
+        text-align: center;
+        padding: 5px;
+        font-size: 0.75rem;
+        cursor: pointer;
+    }
+</style>
+
 <div class="auth-background">
     <div class="container">
         <!-- Page Header -->
@@ -21,8 +63,22 @@
                     <h4>Sign up now</h4>
                     <p class="subtitle">Create a new patient account:</p>
 
-                    <form id="registerForm" asp-page="./Register" method="post">
+                    <form id="registerForm" asp-page="./Register" method="post" enctype="multipart/form-data">
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <!-- Profile Image Upload -->
+                        <div class="profile-upload-section text-center mb-3">
+                            <label for="ProfileImage" class="profile-preview-wrapper" style="cursor: pointer;">
+                                <img id="profilePreview" src="/images/avatars/avatar-1.svg" alt="Profile Preview" />
+                                <span class="upload-overlay">
+                                    <i class="fas fa-camera"></i> Upload
+                                </span>
+                            </label>
+                            <input type="file" asp-for="ProfileImage" id="ProfileImage" 
+                                   accept="image/jpeg,image/png,image/gif,image/webp" class="d-none" />
+                            <small class="text-muted d-block mt-1">Click image to upload photo (optional)</small>
+                            <span asp-validation-for="ProfileImage" class="text-danger small"></span>
+                        </div>
 
                         <input asp-for="Input.Name" class="form-control" autocomplete="name" 
                                placeholder="Name" required />
@@ -76,8 +132,8 @@
         </div>
 
         <div class="text-center mt-3">
-            <a href="/" class="text-white">
-                <i class="fas fa-arrow-left me-2"></i>Back to Home
+            <a asp-page="/Account/Login" class="text-white">
+                <i class="fas fa-arrow-left me-2"></i>Back to Login
             </a>
         </div>
     </div>
@@ -85,4 +141,24 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('ProfileImage').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // Validate file size (5MB max)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('File size must be less than 5MB');
+                    e.target.value = '';
+                    return;
+                }
+                
+                // Preview the image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('profilePreview').src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
 }

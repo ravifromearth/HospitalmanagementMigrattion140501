@@ -121,35 +121,88 @@ namespace HospitalManagement.Infrastructure.Services
             if (gender != 'M' && gender != 'F')
                 throw new InvalidOperationException("Invalid gender. Must be 'M' or 'F'");
 
-            // Get next LoginID (in production, this should be handled by database auto-increment or sequence)
-            var maxLoginId = await _context.LoginTables.MaxAsync(l => (int?)l.LoginID) ?? 0;
-            var newLoginId = maxLoginId + 1;
-
-            // Create LoginTable entry first
-            var loginEntry = new LoginTable
+            // Create LoginTable entry using ADO.NET to get the generated identity value
+            var newLoginId = 0;
+            using (var command = _context.Database.GetDbConnection().CreateCommand())
             {
-                //LoginID = newLoginId,
-                Email = registerDto.Email,
-                Password = registerDto.Password, // Note: storing plain text as per existing DB design
-                Type = 1 // Patient
-            };
+                command.CommandText = "INSERT INTO LoginTable (Password, Email, Type) VALUES (@Password, @Email, @Type); SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                
+                var passwordParam = command.CreateParameter();
+                passwordParam.ParameterName = "@Password";
+                passwordParam.Value = registerDto.Password;
+                command.Parameters.Add(passwordParam);
+                
+                var emailParam = command.CreateParameter();
+                emailParam.ParameterName = "@Email";
+                emailParam.Value = registerDto.Email;
+                command.Parameters.Add(emailParam);
+                
+                var typeParam = command.CreateParameter();
+                typeParam.ParameterName = "@Type";
+                typeParam.Value = 1; // Patient type
+                command.Parameters.Add(typeParam);
+                
+                await _context.Database.OpenConnectionAsync();
+                try
+                {
+                    var result = await command.ExecuteScalarAsync();
+                    newLoginId = result != null ? Convert.ToInt32(result) : 0;
+                }
+                finally
+                {
+                    await _context.Database.CloseConnectionAsync();
+                }
+            }
 
-            _context.LoginTables.Add(loginEntry);
-            await _context.SaveChangesAsync();
+            if (newLoginId == 0)
+                throw new InvalidOperationException("Failed to create login account");
 
-            // Create Patient record linked to LoginTable
-            var patient = new Patient
+            // Create Patient record linked to LoginTable using ADO.NET
+            // This ensures PatientID matches the actual LoginID from the database
+            using (var command = _context.Database.GetDbConnection().CreateCommand())
             {
-                PatientID = newLoginId, // PatientID matches LoginID (FK relationship)
-                Name = registerDto.Name,
-                Phone = registerDto.Phone,
-                Address = registerDto.Address,
-                BirthDate = DateOnly.FromDateTime(birthDate),
-                Gender = gender.ToString()
-            };
-
-            _context.Patients.Add(patient);
-            await _context.SaveChangesAsync();
+                command.CommandText = "INSERT INTO Patient (PatientID, Name, Phone, Address, BirthDate, Gender) VALUES (@PatientID, @Name, @Phone, @Address, @BirthDate, @Gender)";
+                
+                var patientIdParam = command.CreateParameter();
+                patientIdParam.ParameterName = "@PatientID";
+                patientIdParam.Value = newLoginId;
+                command.Parameters.Add(patientIdParam);
+                
+                var nameParam = command.CreateParameter();
+                nameParam.ParameterName = "@Name";
+                nameParam.Value = registerDto.Name;
+                command.Parameters.Add(nameParam);
+                
+                var phoneParam = command.CreateParameter();
+                phoneParam.ParameterName = "@Phone";
+                phoneParam.Value = (object?)registerDto.Phone ?? DBNull.Value;
+                command.Parameters.Add(phoneParam);
+                
+                var addressParam = command.CreateParameter();
+                addressParam.ParameterName = "@Address";
+                addressParam.Value = (object?)registerDto.Address ?? DBNull.Value;
+                command.Parameters.Add(addressParam);
+                
+                var birthDateParam = command.CreateParameter();
+                birthDateParam.ParameterName = "@BirthDate";
+                birthDateParam.Value = DateOnly.FromDateTime(birthDate).ToDateTime(TimeOnly.MinValue);
+                command.Parameters.Add(birthDateParam);
+                
+                var genderParam = command.CreateParameter();
+                genderParam.ParameterName = "@Gender";
+                genderParam.Value = gender.ToString();
+                command.Parameters.Add(genderParam);
+                
+                await _context.Database.OpenConnectionAsync();
+                try
+                {
+                    await command.ExecuteNonQueryAsync();
+                }
+                finally
+                {
+                    await _context.Database.CloseConnectionAsync();
+                }
+            }
 
             return true;
         }
@@ -263,9 +316,11 @@ namespace HospitalManagement.Infrastructure.Services
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, loginEntry.Email),
                 new Claim("uid", loginEntry.LoginID.ToString()),
+                new Claim("LoginId", loginEntry.LoginID.ToString()), // Used by Dashboard pages
                 new Claim("user_type", loginEntry.Type.ToString()),
                 new Claim(ClaimTypes.Name, name),
-                new Claim(ClaimTypes.Email, loginEntry.Email)
+                new Claim(ClaimTypes.Email, loginEntry.Email),
+                new Claim(ClaimTypes.NameIdentifier, loginEntry.LoginID.ToString())
             };
 
             // Add role claim based on user type

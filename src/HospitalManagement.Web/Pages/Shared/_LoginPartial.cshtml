@@ -19,15 +19,27 @@
                    ?? "User";
     var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "User";
     
-    <li class="nav-item">
-        <span class="nav-link text-dark">
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle text-dark" href="#" id="userDropdown" role="button" 
+           data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-user-circle me-1"></i>
             <strong>@userName</strong> <span class="badge bg-secondary">@userRole</span>
-        </span>
-    </li>
-    <li class="nav-item">
-        <form class="form-inline" asp-page="/Account/Logout" method="post">
-            <button type="submit" class="nav-link btn btn-link text-dark border-0">Logout</button>
-        </form>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+            <li>
+                <a class="dropdown-item" asp-page="/Account/Profile">
+                    <i class="fas fa-user me-2"></i>My Profile
+                </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <form class="form-inline" asp-page="/Account/Logout" method="post">
+                    <button type="submit" class="dropdown-item">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </button>
+                </form>
+            </li>
+        </ul>
     </li>
 }
 else

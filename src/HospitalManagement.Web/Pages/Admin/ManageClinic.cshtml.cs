@@ -110,31 +110,19 @@ namespace HospitalManagement.Web.Pages.Admin
                     return RedirectToPage(new { viewType = "doctors" });
                 }
 
-                // Check for active appointments
-                var hasAppointments = await _context.Appointments
-                    .AnyAsync(a => a.DoctorID == id && (a.Appointment_Status == 0 || a.Appointment_Status == 1));
+                var doctorName = doctor.Name;
 
-                if (hasAppointments)
-                {
-                    ErrorMessage = "Cannot delete doctor with pending or active appointments.";
-                    return RedirectToPage(new { viewType = "doctors" });
-                }
+                // Soft delete - update status to 0 (inactive)
+                // Database triggers prevent hard delete
+                await _context.Database.ExecuteSqlRawAsync(
+                    "UPDATE Doctor SET status = 0 WHERE DoctorID = {0}", id);
 
-                // Delete from LoginTable as well
-                var login = await _context.LoginTables.FindAsync(id);
-                if (login != null)
-                {
-                    _context.LoginTables.Remove(login);
-                }
-
-                _context.Doctors.Remove(doctor);
-                await _context.SaveChangesAsync();
-
-                SuccessMessage = $"Doctor '{doctor.Name}' has been deleted successfully.";
+                SuccessMessage = $"Doctor '{doctorName}' has been deactivated successfully.";
             }
             catch (Exception ex)
             {
-                ErrorMessage = $"Error deleting doctor: {ex.Message}";
+                var errorMsg = ex.InnerException?.Message ?? ex.Message;
+                ErrorMessage = $"Error deactivating doctor: {errorMsg}";
             }
 
             return RedirectToPage(new { viewType = "doctors" });
@@ -151,31 +139,43 @@ namespace HospitalManagement.Web.Pages.Admin
                     return RedirectToPage(new { viewType = "patients" });
                 }
 
-                // Check for active appointments
-                var hasAppointments = await _context.Appointments
-                    .AnyAsync(a => a.PatientID == id && (a.Appointment_Status == 0 || a.Appointment_Status == 1));
+                var patientName = patient.Name;
 
-                if (hasAppointments)
+                // Use a transaction to ensure all-or-nothing deletion
+                using var transaction = await _context.Database.BeginTransactionAsync();
+                try
                 {
-                    ErrorMessage = "Cannot delete patient with pending or active appointments.";
-                    return RedirectToPage(new { viewType = "patients" });
-                }
+                    // Delete in correct order to handle FK constraints
+                    // 1. ProfileImages (references LoginTable)
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM ProfileImages WHERE LoginID = {0}", id);
+                    
+                    // 2. Appointments (references Patient)
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM Appointment WHERE PatientID = {0}", id);
+                    
+                    // 3. Patient (references LoginTable)
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM Patient WHERE PatientID = {0}", id);
+                    
+                    // 4. LoginTable
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM LoginTable WHERE LoginID = {0}", id);
 
-                // Delete from LoginTable as well
-                var login = await _context.LoginTables.FindAsync(id);
-                if (login != null)
+                    await transaction.CommitAsync();
+                    SuccessMessage = $"Patient '{patientName}' has been deleted successfully.";
+                }
+                catch (Exception innerEx)
                 {
-                    _context.LoginTables.Remove(login);
+                    await transaction.RollbackAsync();
+                    throw new Exception($"Transaction failed: {innerEx.Message}", innerEx);
                 }
-
-                _context.Patients.Remove(patient);
-                await _context.SaveChangesAsync();
-
-                SuccessMessage = $"Patient '{patient.Name}' has been deleted successfully.";
             }
             catch (Exception ex)
             {
-                ErrorMessage = $"Error deleting patient: {ex.Message}";
+                // Get inner exception message if available
+                var errorMsg = ex.InnerException?.Message ?? ex.Message;
+                ErrorMessage = $"Error deleting patient: {errorMsg}";
             }
 
             return RedirectToPage(new { viewType = "patients" });
@@ -192,14 +192,19 @@ namespace HospitalManagement.Web.Pages.Admin
                     return RedirectToPage(new { viewType = "staff" });
                 }
 
-                _context.OtherStaffs.Remove(staff);
-                await _context.SaveChangesAsync();
+                var staffName = staff.Name;
 
-                SuccessMessage = $"Staff member '{staff.Name}' has been deleted successfully.";
+                // Use raw SQL to delete (staff don't have login accounts)
+                await _context.Database.ExecuteSqlRawAsync(
+                    "DELETE FROM OtherStaff WHERE StaffID = {0}", id);
+
+                SuccessMessage = $"Staff member '{staffName}' has been deleted successfully.";
             }
             catch (Exception ex)
             {
-                ErrorMessage = $"Error deleting staff: {ex.Message}";
+                // Get inner exception message if available
+                var errorMsg = ex.InnerException?.Message ?? ex.Message;
+                ErrorMessage = $"Error deleting staff: {errorMsg}";
             }
 
             return RedirectToPage(new { viewType = "staff" });
@@ -211,6 +216,7 @@ namespace HospitalManagement.Web.Pages.Admin
             {
                 Doctors = await _context.Doctors
                     .Include(d => d.DeptNoNavigation)
+                    .Where(d => d.status == 1) // Only show active doctors
                     .Select(d => new DoctorViewModel
                     {
                         DoctorID = d.DoctorID,
@@ -218,7 +224,7 @@ namespace HospitalManagement.Web.Pages.Admin
                         Phone = d.Phone,
                         Address = d.Address,
                         Specialization = d.Specialization,
-                        DepartmentName = d.DeptNoNavigation.DeptName,
+                        DepartmentName = d.DeptNoNavigation != null ? d.DeptNoNavigation.DeptName : "N/A",
                         Qualification = d.Qualification,
                         Experience = d.Work_Experience,
                         ChargesPerVisit = d.Charges_Per_Visit,

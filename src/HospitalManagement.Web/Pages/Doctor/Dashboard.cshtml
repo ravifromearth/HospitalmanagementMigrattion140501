@@ -1,0 +1,356 @@
+@page
+@model HospitalManagement.Web.Pages.Doctor.DashboardModel
+@using HospitalManagement.Web.Helpers
+@{
+    ViewData["Title"] = "Doctor Dashboard";
+}
+
+<div class="doctor-dashboard">
+    <div class="container py-4">
+        <!-- Doctor Profile Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card profile-header">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="profile-img-wrapper me-4">
+                                <img src="@AvatarHelper.GetAvatarUrl(Model.ProfileImageUrl, Model.DoctorId)" 
+                                     alt="@Model.DoctorName" class="profile-img" />
+                            </div>
+                            <div>
+                                <h2 class="mb-1">Welcome, @Model.DoctorName</h2>
+                                <p class="text-muted mb-0">
+                                    <i class="fas fa-hospital me-2"></i>@(Model.Department ?? "General")
+                                    @if (!string.IsNullOrEmpty(Model.Specialization))
+                                    {
+                                        <span class="ms-3"><i class="fas fa-stethoscope me-2"></i>@Model.Specialization</span>
+                                    }
+                                </p>
+                            </div>
+                            <div class="ms-auto">
+                                <a href="/Account/Profile" class="btn btn-outline-primary">
+                                    <i class="fas fa-user-edit me-2"></i>Edit Profile
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                <i class="fas fa-check-circle me-2"></i>@Model.SuccessMessage
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                <i class="fas fa-exclamation-circle me-2"></i>@Model.ErrorMessage
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card stat-card stat-pending">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h3 class="mb-0">@Model.PendingAppointments</h3>
+                                <p class="mb-0">Pending Approvals</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card stat-card stat-today">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-calendar-day"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h3 class="mb-0">@Model.TodayAppointments</h3>
+                                <p class="mb-0">Today's Appointments</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card stat-card stat-completed">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h3 class="mb-0">@Model.CompletedAppointments</h3>
+                                <p class="mb-0">Completed</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="card stat-card stat-patients">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h3 class="mb-0">@Model.TotalPatients</h3>
+                                <p class="mb-0">Total Patients</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Pending Appointments -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Pending Approvals
+                            @if (Model.PendingAppointments > 0)
+                            {
+                                <span class="badge bg-dark ms-2">@Model.PendingAppointments</span>
+                            }
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.PendingAppointmentsList.Any())
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Patient</th>
+                                            <th>Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var appt in Model.PendingAppointmentsList)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <strong>@appt.PatientName</strong>
+                                                    @if (!string.IsNullOrEmpty(appt.PatientPhone))
+                                                    {
+                                                        <br /><small class="text-muted">@appt.PatientPhone</small>
+                                                    }
+                                                </td>
+                                                <td>@(appt.Date?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                                <td>
+                                                    <div class="btn-group btn-group-sm">
+                                                        <form method="post" asp-page-handler="Approve" class="d-inline">
+                                                            <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                                            <button type="submit" class="btn btn-success" title="Approve">
+                                                                <i class="fas fa-check"></i>
+                                                            </button>
+                                                        </form>
+                                                        <form method="post" asp-page-handler="Reject" class="d-inline">
+                                                            <input type="hidden" name="appointmentId" value="@appt.AppointmentId" />
+                                                            <button type="submit" class="btn btn-danger" title="Reject"
+                                                                    onclick="return confirm('Reject this appointment?');">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </form>
+                                                        <a href="/Doctor/ViewAppointment/@appt.AppointmentId" class="btn btn-info" title="View Details">
+                                                            <i class="fas fa-eye"></i>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-inbox fa-3x mb-3"></i>
+                                <p>No pending appointments</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Today's Appointments -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-day me-2"></i>Today's Appointments
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.TodayAppointmentsList.Any())
+                        {
+                            <div class="list-group list-group-flush">
+                                @foreach (var appt in Model.TodayAppointmentsList)
+                                {
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="mb-1">@appt.PatientName</h6>
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>@(appt.Date?.ToString("hh:mm tt") ?? "")
+                                            </small>
+                                        </div>
+                                        <div>
+                                            <span class="badge @appt.StatusBadgeClass me-2">@appt.StatusText</span>
+                                            <a href="/Doctor/ViewAppointment/@appt.AppointmentId" class="btn btn-sm btn-outline-primary">
+                                                View
+                                            </a>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-calendar-check fa-3x mb-3"></i>
+                                <p>No appointments scheduled for today</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <a href="/Doctor/Appointments" class="btn btn-outline-primary w-100 py-3">
+                                    <i class="fas fa-calendar-alt fa-2x mb-2 d-block"></i>
+                                    All Appointments
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <a href="/Doctor/Patients" class="btn btn-outline-success w-100 py-3">
+                                    <i class="fas fa-users fa-2x mb-2 d-block"></i>
+                                    My Patients
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <a href="/Account/Profile" class="btn btn-outline-info w-100 py-3">
+                                    <i class="fas fa-user-cog fa-2x mb-2 d-block"></i>
+                                    My Profile
+                                </a>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <a href="/Doctor/Schedule" class="btn btn-outline-warning w-100 py-3">
+                                    <i class="fas fa-clock fa-2x mb-2 d-block"></i>
+                                    My Schedule
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .doctor-dashboard {
+            background: #f5f7fa;
+            min-height: calc(100vh - 120px);
+        }
+
+        .profile-header {
+            background: linear-gradient(135deg, #1a5f7a 0%, #159895 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+        }
+
+        .profile-img-wrapper {
+            width: 80px;
+            height: 80px;
+        }
+
+        .profile-img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid white;
+        }
+
+        .profile-img-placeholder {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 10px;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-pending .stat-icon { background: #fff3cd; color: #856404; }
+        .stat-today .stat-icon { background: #cce5ff; color: #004085; }
+        .stat-completed .stat-icon { background: #d4edda; color: #155724; }
+        .stat-patients .stat-icon { background: #e2e3e5; color: #383d41; }
+
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+        }
+
+        .btn-group-sm .btn {
+            padding: 0.25rem 0.5rem;
+        }
+    </style>
+}
