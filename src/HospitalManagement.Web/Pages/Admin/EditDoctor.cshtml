@@ -45,9 +45,9 @@
 
                             <div class="mb-3">
                                 <input type="file" asp-for="ProfileImage" id="ProfileImage" 
-                                       accept="image/jpeg,image/png,image/gif,image/webp" 
+                                       accept="image/jpeg,image/png"
                                        class="form-control" />
-                                <small class="text-muted">Auto-converts to WebP (max 5MB)</small>
+                                <small class="text-muted">Max 5MB (JPG/PNG only)</small>
                             </div>
 
                             @if (Model.CurrentProfileImageUrl != null)

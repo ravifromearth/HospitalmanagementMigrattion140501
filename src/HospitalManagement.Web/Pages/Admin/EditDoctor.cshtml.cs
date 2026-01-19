@@ -153,7 +153,7 @@ public class EditDoctorModel : PageModel
                 return Page();
             }
 
-            var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp" };
+            var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png" };
             if (!allowedTypes.Contains(ProfileImage.ContentType.ToLower()))
             {
                 ModelState.AddModelError("ProfileImage", "Please upload a valid image.");

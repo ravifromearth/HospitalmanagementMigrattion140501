@@ -135,11 +135,11 @@ public class ProfileModel : PageModel
         }
 
         // Validate file type
-        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
         var extension = Path.GetExtension(profileImage.FileName).ToLowerInvariant();
         if (!allowedExtensions.Contains(extension))
         {
-            ErrorMessage = "Invalid file type. Allowed: JPG, PNG, GIF, WebP.";
+            ErrorMessage = "Invalid file type. Allowed: JPG, PNG.";
             return RedirectToPage();
         }
 
@@ -162,7 +162,7 @@ public class ProfileModel : PageModel
 
             if (result != null)
             {
-                SuccessMessage = $"Profile image uploaded! Converted to WebP ({result.FileSizeBytes / 1024:N0} KB)";
+                SuccessMessage = $"Profile image uploaded! ({result.FileSizeBytes / 1024:N0} KB)";
                 _logger.LogInformation("Profile image uploaded for LoginID: {LoginId}, Size: {Size} bytes", loginId, result.FileSizeBytes);
             }
             else

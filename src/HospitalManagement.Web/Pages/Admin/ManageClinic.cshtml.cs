@@ -1,4 +1,5 @@
 using HospitalManagement.Infrastructure.Data.Scaffolded.Context;
+using HospitalManagement.Infrastructure.Services.S3;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -10,10 +11,17 @@ namespace HospitalManagement.Web.Pages.Admin
     public class ManageClinicModel : PageModel
     {
         private readonly HospitalDbContext _context;
+        private readonly IS3StorageService _s3Service;
+        private readonly ILogger<ManageClinicModel> _logger;
 
-        public ManageClinicModel(HospitalDbContext context)
+        public ManageClinicModel(
+            HospitalDbContext context,
+            IS3StorageService s3Service,
+            ILogger<ManageClinicModel> logger)
         {
             _context = context;
+            _s3Service = s3Service;
+            _logger = logger;
         }
 
         [BindProperty(SupportsGet = true)]
@@ -112,17 +120,42 @@ namespace HospitalManagement.Web.Pages.Admin
 
                 var doctorName = doctor.Name;
 
-                // Soft delete - update status to 0 (inactive)
-                // Database triggers prevent hard delete
-                await _context.Database.ExecuteSqlRawAsync(
-                    "UPDATE Doctor SET status = 0 WHERE DoctorID = {0}", id);
+                // Delete profile images from S3 before deleting from database
+                await DeleteAllProfileImagesAsync(id);
 
-                SuccessMessage = $"Doctor '{doctorName}' has been deactivated successfully.";
+                using var transaction = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    // Remove profile images (DB) before login deletion
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM ProfileImages WHERE LoginID = {0}", id);
+
+                    // Detach appointments from this doctor to preserve history
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "UPDATE Appointment SET DoctorID = NULL WHERE DoctorID = {0}", id);
+
+                    // Delete doctor record
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM Doctor WHERE DoctorID = {0}", id);
+
+                    // Delete login record
+                    await _context.Database.ExecuteSqlRawAsync(
+                        "DELETE FROM LoginTable WHERE LoginID = {0}", id);
+
+                    await transaction.CommitAsync();
+                    SuccessMessage = $"Doctor '{doctorName}' has been deleted successfully.";
+                }
+                catch (Exception innerEx)
+                {
+                    await transaction.RollbackAsync();
+                    throw new Exception($"Transaction failed: {innerEx.Message}", innerEx);
+                }
             }
             catch (Exception ex)
             {
                 var errorMsg = ex.InnerException?.Message ?? ex.Message;
-                ErrorMessage = $"Error deactivating doctor: {errorMsg}";
+                ErrorMessage = $"Error deleting doctor: {errorMsg}";
+                _logger.LogError(ex, "Error deleting doctor {DoctorID}", id);
             }
 
             return RedirectToPage(new { viewType = "doctors" });
@@ -141,12 +174,15 @@ namespace HospitalManagement.Web.Pages.Admin
 
                 var patientName = patient.Name;
 
+                // Delete profile images from S3 before deleting from database
+                await DeleteAllProfileImagesAsync(id);
+
                 // Use a transaction to ensure all-or-nothing deletion
                 using var transaction = await _context.Database.BeginTransactionAsync();
                 try
                 {
                     // Delete in correct order to handle FK constraints
-                    // 1. ProfileImages (references LoginTable)
+                    // 1. ProfileImages (references LoginTable) - already deleted from S3 above
                     await _context.Database.ExecuteSqlRawAsync(
                         "DELETE FROM ProfileImages WHERE LoginID = {0}", id);
                     
@@ -176,6 +212,7 @@ namespace HospitalManagement.Web.Pages.Admin
                 // Get inner exception message if available
                 var errorMsg = ex.InnerException?.Message ?? ex.Message;
                 ErrorMessage = $"Error deleting patient: {errorMsg}";
+                _logger.LogError(ex, "Error deleting patient {PatientID}", id);
             }
 
             return RedirectToPage(new { viewType = "patients" });
@@ -269,6 +306,62 @@ namespace HospitalManagement.Web.Pages.Admin
                         Salary = s.Salary
                     })
                     .ToListAsync();
+            }
+        }
+
+        /// <summary>
+        /// Deletes all profile images from S3 for a given LoginID
+        /// </summary>
+        private async Task DeleteAllProfileImagesAsync(int loginId)
+        {
+            try
+            {
+                // Get all profile images (both active and inactive) for this user
+                var profileImages = await _context.ProfileImages
+                    .Where(p => p.LoginID == loginId)
+                    .ToListAsync();
+
+                if (!profileImages.Any())
+                {
+                    _logger.LogDebug("No profile images found for LoginID: {LoginID}", loginId);
+                    return;
+                }
+
+                // Delete each image from S3
+                foreach (var profileImage in profileImages)
+                {
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(profileImage.S3Key))
+                        {
+                            var deleted = await _s3Service.DeleteProfileImageAsync(profileImage.S3Key);
+                            if (deleted)
+                            {
+                                _logger.LogInformation("Deleted profile image from S3. LoginID: {LoginID}, S3Key: {S3Key}", 
+                                    loginId, profileImage.S3Key);
+                            }
+                            else
+                            {
+                                _logger.LogWarning("Failed to delete profile image from S3. LoginID: {LoginID}, S3Key: {S3Key}", 
+                                    loginId, profileImage.S3Key);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log but don't fail - continue deleting other images
+                        _logger.LogError(ex, "Error deleting profile image from S3. LoginID: {LoginID}, S3Key: {S3Key}", 
+                            loginId, profileImage.S3Key);
+                    }
+                }
+
+                _logger.LogInformation("Completed S3 cleanup for LoginID: {LoginID}. Deleted {Count} images", 
+                    loginId, profileImages.Count);
+            }
+            catch (Exception ex)
+            {
+                // Log but don't fail the entire delete operation
+                _logger.LogError(ex, "Error during S3 cleanup for LoginID: {LoginID}", loginId);
             }
         }
     }

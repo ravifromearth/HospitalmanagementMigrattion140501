@@ -1,5 +1,6 @@
 using HospitalManagement.Application;
 using HospitalManagement.Infrastructure;
+using HospitalManagement.Web.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -169,15 +170,16 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+// Global exception handler MUST be first to catch all exceptions
+app.UseGlobalExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
-    app.UseDeveloperExceptionPage();
     app.UseSwagger();
     app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Hospital Management API v1"));
 }
 else
 {
-    app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 

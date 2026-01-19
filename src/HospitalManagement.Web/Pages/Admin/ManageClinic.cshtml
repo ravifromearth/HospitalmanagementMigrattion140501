@@ -78,10 +78,10 @@
                                         <i class="fas fa-eye"></i> View
                                     </a>
                                     <form method="post" asp-page-handler="DeleteDoctor" class="d-inline"
-                                          onsubmit="return confirm('Are you sure you want to deactivate this doctor?');">
+                                          onsubmit="return confirm('Are you sure you want to delete this doctor?');">
                                         <input type="hidden" name="id" value="@doctor.DoctorID" />
-                                        <button type="submit" class="btn btn-sm btn-warning">
-                                            <i class="fas fa-user-slash"></i> Deactivate
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="fas fa-trash"></i> Delete
                                         </button>
                                     </form>
                                 </td>

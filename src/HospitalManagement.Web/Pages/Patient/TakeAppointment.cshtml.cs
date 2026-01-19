@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
+using System.Data.Common;
 
 namespace HospitalManagement.Web.Pages.Patient
 {
@@ -143,24 +144,158 @@ namespace HospitalManagement.Web.Pages.Patient
                     return Page();
                 }
 
-                // Create appointment using EF Core
-                var appointment = new Appointment
+                // Use EF Core transaction with direct ADO.NET to catch trigger errors
+                // The Appointment table has a trigger "OneAppointment" that may prevent inserts
+                var billStatus = "Unpaid";
+                
+                int? newAppointID = null;
+                var connection = _context.Database.GetDbConnection();
+                
+                if (connection.State != System.Data.ConnectionState.Open)
                 {
-                    DoctorID = Input.DoctorID,
-                    PatientID = patientId,
-                    Date = Input.AppointmentDateTime,
-                    Appointment_Status = 0, // Pending
-                    Bill_Status = "Unpaid",
-                    DoctorNotification = 1, // New notification for doctor
-                    PatientNotification = 0,
-                    FeedbackStatus = 0
-                };
-
-                _context.Appointments.Add(appointment);
-                await _context.SaveChangesAsync();
-
-                _logger.LogInformation("Appointment created successfully. AppointID: {AppointID}, DoctorID: {DoctorID}, PatientID: {PatientID}", 
-                    appointment.AppointID, Input.DoctorID, patientId);
+                    await connection.OpenAsync();
+                }
+                
+                await using var transaction = await connection.BeginTransactionAsync();
+                
+                try
+                {
+                    // Step 1: Insert the appointment
+                    using var insertCommand = connection.CreateCommand();
+                    insertCommand.Transaction = transaction;
+                    insertCommand.CommandText = @"
+                        INSERT INTO Appointment (DoctorID, PatientID, Date, Appointment_Status, Bill_Status, DoctorNotification, PatientNotification, FeedbackStatus)
+                        VALUES (@DoctorID, @PatientID, @Date, @Status, @BillStatus, @DoctorNotification, @PatientNotification, @FeedbackStatus)";
+                    
+                    // Add parameters
+                    var doctorIdParam = insertCommand.CreateParameter();
+                    doctorIdParam.ParameterName = "@DoctorID";
+                    doctorIdParam.Value = Input.DoctorID;
+                    insertCommand.Parameters.Add(doctorIdParam);
+                    
+                    var patientIdParam = insertCommand.CreateParameter();
+                    patientIdParam.ParameterName = "@PatientID";
+                    patientIdParam.Value = patientId;
+                    insertCommand.Parameters.Add(patientIdParam);
+                    
+                    var dateParam = insertCommand.CreateParameter();
+                    dateParam.ParameterName = "@Date";
+                    dateParam.Value = Input.AppointmentDateTime;
+                    insertCommand.Parameters.Add(dateParam);
+                    
+                    var statusParam = insertCommand.CreateParameter();
+                    statusParam.ParameterName = "@Status";
+                    statusParam.Value = 0; // Pending
+                    insertCommand.Parameters.Add(statusParam);
+                    
+                    var billStatusParam = insertCommand.CreateParameter();
+                    billStatusParam.ParameterName = "@BillStatus";
+                    billStatusParam.Value = billStatus;
+                    insertCommand.Parameters.Add(billStatusParam);
+                    
+                    var doctorNotifParam = insertCommand.CreateParameter();
+                    doctorNotifParam.ParameterName = "@DoctorNotification";
+                    doctorNotifParam.Value = 1;
+                    insertCommand.Parameters.Add(doctorNotifParam);
+                    
+                    var patientNotifParam = insertCommand.CreateParameter();
+                    patientNotifParam.ParameterName = "@PatientNotification";
+                    patientNotifParam.Value = 0;
+                    insertCommand.Parameters.Add(patientNotifParam);
+                    
+                    var feedbackParam = insertCommand.CreateParameter();
+                    feedbackParam.ParameterName = "@FeedbackStatus";
+                    feedbackParam.Value = 0;
+                    insertCommand.Parameters.Add(feedbackParam);
+                    
+                    // Execute insert
+                    var rowsAffected = await insertCommand.ExecuteNonQueryAsync();
+                    _logger.LogInformation("INSERT executed. Rows affected: {RowsAffected}", rowsAffected);
+                    
+                    if (rowsAffected == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        _logger.LogWarning("INSERT affected 0 rows. Trigger may have prevented the insert.");
+                        throw new InvalidOperationException("Appointment insert was prevented. You may already have a pending appointment with this doctor, or the appointment time conflicts with an existing appointment.");
+                    }
+                    
+                    // Step 2: Query for the appointment we just created (within transaction)
+                    using var selectCommand = connection.CreateCommand();
+                    selectCommand.Transaction = transaction;
+                    selectCommand.CommandText = @"
+                        SELECT TOP 1 AppointID FROM Appointment 
+                        WHERE DoctorID = @SelectDoctorID 
+                        AND PatientID = @SelectPatientID 
+                        AND Appointment_Status = @SelectStatus
+                        AND ABS(DATEDIFF(SECOND, Date, @SelectDate)) < 10
+                        ORDER BY AppointID DESC";
+                    
+                    var selectDoctorIdParam = selectCommand.CreateParameter();
+                    selectDoctorIdParam.ParameterName = "@SelectDoctorID";
+                    selectDoctorIdParam.Value = Input.DoctorID;
+                    selectCommand.Parameters.Add(selectDoctorIdParam);
+                    
+                    var selectPatientIdParam = selectCommand.CreateParameter();
+                    selectPatientIdParam.ParameterName = "@SelectPatientID";
+                    selectPatientIdParam.Value = patientId;
+                    selectCommand.Parameters.Add(selectPatientIdParam);
+                    
+                    var selectStatusParam = selectCommand.CreateParameter();
+                    selectStatusParam.ParameterName = "@SelectStatus";
+                    selectStatusParam.Value = 0;
+                    selectCommand.Parameters.Add(selectStatusParam);
+                    
+                    var selectDateParam = selectCommand.CreateParameter();
+                    selectDateParam.ParameterName = "@SelectDate";
+                    selectDateParam.Value = Input.AppointmentDateTime;
+                    selectCommand.Parameters.Add(selectDateParam);
+                    
+                    var selectResult = await selectCommand.ExecuteScalarAsync();
+                    _logger.LogInformation("SELECT query returned: {Result}", selectResult);
+                    
+                    if (selectResult != null && selectResult != DBNull.Value)
+                    {
+                        newAppointID = Convert.ToInt32(selectResult);
+                        await transaction.CommitAsync();
+                        _logger.LogInformation("Successfully found AppointID: {AppointID}", newAppointID.Value);
+                    }
+                    else
+                    {
+                        await transaction.RollbackAsync();
+                        _logger.LogWarning("Could not find appointment after insert. Transaction rolled back.");
+                        throw new InvalidOperationException("Appointment was inserted but could not be found. The database trigger may have rolled back the transaction.");
+                    }
+                }
+                catch (System.Data.Common.DbException dbEx)
+                {
+                    await transaction.RollbackAsync();
+                    _logger.LogError(dbEx, "Database error inserting appointment. Error Number: {Number}, Message: {Message}, State: {State}", 
+                        dbEx.GetType().GetProperty("Number")?.GetValue(dbEx), dbEx.Message, dbEx.GetType().GetProperty("State")?.GetValue(dbEx));
+                    
+                    // Check for specific SQL Server error codes
+                    var errorMessage = dbEx.Message;
+                    if (errorMessage.Contains("OneAppointment") || errorMessage.Contains("trigger"))
+                    {
+                        throw new InvalidOperationException("Appointment could not be created. The database trigger prevented the insert. You may already have a pending appointment with this doctor.");
+                    }
+                    throw new InvalidOperationException($"Database error: {errorMessage}", dbEx);
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    _logger.LogError(ex, "Unexpected error inserting appointment");
+                    throw;
+                }
+                
+                if (!newAppointID.HasValue)
+                {
+                    _logger.LogError("Appointment insert failed - no AppointID returned. DoctorID: {DoctorID}, PatientID: {PatientID}, Date: {Date}", 
+                        Input.DoctorID, patientId, Input.AppointmentDateTime);
+                    throw new InvalidOperationException("Failed to create appointment. Please check if you already have a pending appointment with this doctor.");
+                }
+                
+                _logger.LogInformation("Appointment created successfully. AppointID: {AppointID}, DoctorID: {DoctorID}, PatientID: {PatientID}, Date: {Date}", 
+                    newAppointID.Value, Input.DoctorID, patientId, Input.AppointmentDateTime);
 
                 SuccessMessage = $"Appointment request sent to Dr. {doctor.Name} for {Input.AppointmentDateTime:MMM dd, yyyy h:mm tt}. Waiting for approval.";
 

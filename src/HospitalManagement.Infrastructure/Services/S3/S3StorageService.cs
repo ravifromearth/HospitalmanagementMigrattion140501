@@ -6,7 +6,6 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Amazon.S3.Transfer;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 
 namespace HospitalManagement.Infrastructure.Services.S3;
 
@@ -17,16 +16,13 @@ namespace HospitalManagement.Infrastructure.Services.S3;
 public class S3StorageService : IS3StorageService, IDisposable
 {
     private readonly IAmazonS3 _s3Client;
-    private readonly ILogger<S3StorageService> _logger;
     private readonly string _bucketName;
     private readonly string _profileImagesFolder;
     private readonly string _region;
     private bool _disposed;
 
-    public S3StorageService(IConfiguration configuration, ILogger<S3StorageService> logger)
+    public S3StorageService(IConfiguration configuration)
     {
-        _logger = logger;
-        
         // Read configuration
         _bucketName = configuration["AWS:S3:BucketName"] ?? "hospital-management-profile-images";
         _profileImagesFolder = configuration["AWS:S3:ProfileImagesFolder"] ?? "profile-images";
@@ -35,9 +31,6 @@ public class S3StorageService : IS3StorageService, IDisposable
         // Create S3 client using default credential chain (reads from ~/.aws/credentials)
         var regionEndpoint = RegionEndpoint.GetBySystemName(_region);
         _s3Client = new AmazonS3Client(regionEndpoint);
-
-        _logger.LogInformation("S3StorageService initialized with bucket: {BucketName}, region: {Region}", 
-            _bucketName, _region);
     }
 
     /// <inheritdoc />
@@ -62,7 +55,7 @@ public class S3StorageService : IS3StorageService, IDisposable
             // Validate content type
             if (!IsValidImageContentType(contentType))
             {
-                result.ErrorMessage = $"Invalid content type: {contentType}. Allowed: image/jpeg, image/png, image/gif, image/webp";
+                result.ErrorMessage = $"Invalid content type: {contentType}. Allowed: image/jpeg, image/png";
                 return result;
             }
 
@@ -106,21 +99,15 @@ public class S3StorageService : IS3StorageService, IDisposable
             result.ContentType = contentType;
             result.FileSizeBytes = fileStream.Length;
 
-            _logger.LogInformation(
-                "Successfully uploaded profile image for LoginID: {LoginId}, UserType: {UserType}, S3Key: {S3Key}, Size: {Size} bytes",
-                loginId, userType, s3Key, fileStream.Length);
-
             return result;
         }
         catch (AmazonS3Exception ex)
         {
-            _logger.LogError(ex, "S3 error uploading profile image for LoginID: {LoginId}", loginId);
             result.ErrorMessage = $"S3 error: {ex.Message}";
             return result;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error uploading profile image for LoginID: {LoginId}", loginId);
             result.ErrorMessage = $"Upload error: {ex.Message}";
             return result;
         }
@@ -139,20 +126,14 @@ public class S3StorageService : IS3StorageService, IDisposable
             };
 
             var url = await Task.Run(() => _s3Client.GetPreSignedURL(request));
-            
-            _logger.LogDebug("Generated pre-signed URL for S3Key: {S3Key}, expires in {Minutes} minutes", 
-                s3Key, expirationMinutes);
-            
             return url;
         }
-        catch (AmazonS3Exception ex)
+        catch (AmazonS3Exception)
         {
-            _logger.LogError(ex, "S3 error getting pre-signed URL for S3Key: {S3Key}", s3Key);
             return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error getting pre-signed URL for S3Key: {S3Key}", s3Key);
             return null;
         }
     }
@@ -175,18 +156,14 @@ public class S3StorageService : IS3StorageService, IDisposable
             await response.ResponseStream.CopyToAsync(memoryStream);
             memoryStream.Position = 0;
             
-            _logger.LogDebug("Downloaded profile image from S3Key: {S3Key}", s3Key);
-            
             return memoryStream;
         }
         catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            _logger.LogWarning("Profile image not found in S3: {S3Key}", s3Key);
             return null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error downloading profile image from S3Key: {S3Key}", s3Key);
             return null;
         }
     }
@@ -203,18 +180,14 @@ public class S3StorageService : IS3StorageService, IDisposable
             };
 
             await _s3Client.DeleteObjectAsync(request);
-            
-            _logger.LogInformation("Deleted profile image from S3: {S3Key}", s3Key);
             return true;
         }
-        catch (AmazonS3Exception ex)
+        catch (AmazonS3Exception)
         {
-            _logger.LogError(ex, "S3 error deleting profile image: {S3Key}", s3Key);
             return false;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _logger.LogError(ex, "Error deleting profile image: {S3Key}", s3Key);
             return false;
         }
     }
@@ -239,7 +212,6 @@ public class S3StorageService : IS3StorageService, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error checking if profile image exists: {S3Key}", s3Key);
             return false;
         }
     }
@@ -250,9 +222,7 @@ public class S3StorageService : IS3StorageService, IDisposable
         {
             "image/jpeg",
             "image/jpg",
-            "image/png",
-            "image/gif",
-            "image/webp"
+            "image/png"
         };
 
         return validTypes.Contains(contentType.ToLowerInvariant());

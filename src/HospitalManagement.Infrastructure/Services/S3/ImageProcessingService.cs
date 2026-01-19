@@ -1,6 +1,8 @@
-using Microsoft.Extensions.Logging;
+using System.Linq;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Webp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.Processing;
 
 namespace HospitalManagement.Infrastructure.Services.S3;
@@ -42,11 +44,6 @@ public class ImageProcessingOptions
     public int Quality { get; set; } = 75;
 
     /// <summary>
-    /// Whether to convert to WebP format
-    /// </summary>
-    public bool ConvertToWebP { get; set; } = true;
-
-    /// <summary>
     /// Crop to square for profile pictures
     /// </summary>
     public bool CropToSquare { get; set; } = true;
@@ -59,7 +56,6 @@ public class ImageProcessingOptions
         MaxWidth = 400,
         MaxHeight = 400,
         Quality = 80,
-        ConvertToWebP = true,
         CropToSquare = true
     };
 
@@ -71,7 +67,6 @@ public class ImageProcessingOptions
         MaxWidth = 150,
         MaxHeight = 150,
         Quality = 70,
-        ConvertToWebP = true,
         CropToSquare = true
     };
 }
@@ -98,13 +93,10 @@ public interface IImageProcessingService
 /// </summary>
 public class ImageProcessingService : IImageProcessingService
 {
-    private readonly ILogger<ImageProcessingService> _logger;
+    private static readonly string[] SupportedFormats = { "JPEG", "PNG" };
 
-    private static readonly string[] SupportedFormats = { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/bmp" };
-
-    public ImageProcessingService(ILogger<ImageProcessingService> logger)
+    public ImageProcessingService()
     {
-        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -119,12 +111,23 @@ public class ImageProcessingService : IImageProcessingService
             result.OriginalSize = inputStream.Length;
             inputStream.Position = 0;
 
+            // Detect format before loading (stream will be reset)
+            var format = Image.DetectFormat(inputStream);
+            inputStream.Position = 0;
+            if (format == null)
+            {
+                result.ErrorMessage = "Unknown or unsupported image format. Supported: JPG, PNG";
+                return result;
+            }
+
             // Load the image
             using var image = await Image.LoadAsync(inputStream);
 
-            _logger.LogInformation(
-                "Processing image: Original size {OriginalWidth}x{OriginalHeight}, {OriginalBytes} bytes",
-                image.Width, image.Height, result.OriginalSize);
+            if (!IsSupportedFormat(format))
+            {
+                result.ErrorMessage = "Unsupported image format. Allowed: JPG, PNG";
+                return result;
+            }
 
             // Crop to square if needed (for profile pictures)
             if (options.CropToSquare && image.Width != image.Height)
@@ -134,7 +137,6 @@ public class ImageProcessingService : IImageProcessingService
                 var y = (image.Height - size) / 2;
 
                 image.Mutate(ctx => ctx.Crop(new Rectangle(x, y, size, size)));
-                _logger.LogDebug("Cropped image to {Size}x{Size}", size, size);
             }
 
             // Resize if larger than max dimensions
@@ -148,7 +150,6 @@ public class ImageProcessingService : IImageProcessingService
                 };
 
                 image.Mutate(ctx => ctx.Resize(resizeOptions));
-                _logger.LogDebug("Resized image to {Width}x{Height}", image.Width, image.Height);
             }
 
             result.Width = image.Width;
@@ -157,24 +158,25 @@ public class ImageProcessingService : IImageProcessingService
             // Create output stream
             var outputStream = new MemoryStream();
 
-            if (options.ConvertToWebP)
+            if (format.Name.Equals("PNG", StringComparison.OrdinalIgnoreCase))
             {
-                // Encode as WebP with compression
-                var encoder = new WebpEncoder
+                var encoder = new PngEncoder
                 {
-                    Quality = options.Quality,
-                    FileFormat = WebpFileFormatType.Lossy,
-                    Method = WebpEncodingMethod.Default
+                    CompressionLevel = PngCompressionLevel.DefaultCompression
                 };
 
                 await image.SaveAsync(outputStream, encoder);
-                result.ContentType = "image/webp";
-                result.FileExtension = ".webp";
+                result.ContentType = "image/png";
+                result.FileExtension = ".png";
             }
             else
             {
-                // Keep original format but still compress
-                await image.SaveAsJpegAsync(outputStream);
+                var encoder = new JpegEncoder
+                {
+                    Quality = options.Quality
+                };
+
+                await image.SaveAsync(outputStream, encoder);
                 result.ContentType = "image/jpeg";
                 result.FileExtension = ".jpg";
             }
@@ -184,22 +186,15 @@ public class ImageProcessingService : IImageProcessingService
             result.ProcessedSize = outputStream.Length;
             result.Success = true;
 
-            var compressionRatio = (1 - (double)result.ProcessedSize / result.OriginalSize) * 100;
-            _logger.LogInformation(
-                "Image processed: {Width}x{Height}, {ProcessedBytes} bytes ({Compression:F1}% compression)",
-                result.Width, result.Height, result.ProcessedSize, compressionRatio);
-
             return result;
         }
-        catch (UnknownImageFormatException ex)
+        catch (UnknownImageFormatException)
         {
-            _logger.LogWarning(ex, "Unknown image format");
-            result.ErrorMessage = "Unknown or unsupported image format. Supported: JPEG, PNG, GIF, WebP, BMP";
+            result.ErrorMessage = "Unknown or unsupported image format. Supported: JPG, PNG";
             return result;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing image");
             result.ErrorMessage = $"Error processing image: {ex.Message}";
             return result;
         }
@@ -211,13 +206,19 @@ public class ImageProcessingService : IImageProcessingService
         try
         {
             inputStream.Position = 0;
-            var info = await Image.IdentifyAsync(inputStream);
+            var format = Image.DetectFormat(inputStream);
             inputStream.Position = 0;
-            return info != null;
+            await Task.CompletedTask;
+            return format != null && IsSupportedFormat(format);
         }
         catch
         {
             return false;
         }
+    }
+
+    private static bool IsSupportedFormat(IImageFormat format)
+    {
+        return SupportedFormats.Any(f => f.Equals(format.Name, StringComparison.OrdinalIgnoreCase));
     }
 }

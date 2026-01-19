@@ -122,10 +122,10 @@ namespace HospitalManagement.Web.Pages.Admin
                     return Page();
                 }
 
-                var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp" };
+                var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png" };
                 if (!allowedTypes.Contains(ProfileImage.ContentType.ToLower()))
                 {
-                    ModelState.AddModelError("ProfileImage", "Please upload a valid image (JPEG, PNG, GIF, or WebP).");
+                    ModelState.AddModelError("ProfileImage", "Please upload a valid image (JPEG, PNG).");
                     await LoadDepartmentsAsync();
                     return Page();
                 }
@@ -224,7 +224,7 @@ namespace HospitalManagement.Web.Pages.Admin
                         if (uploadResult != null)
                         {
                             _logger.LogInformation(
-                                "Profile image uploaded for doctor {Name}: converted to WebP, {Size} bytes",
+                                "Profile image uploaded for doctor {Name}: {Size} bytes",
                                 Input.Name, uploadResult.FileSizeBytes);
                         }
                     }

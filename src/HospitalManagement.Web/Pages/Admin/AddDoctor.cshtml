@@ -33,9 +33,9 @@
                         </label>
                     </div>
                     <input type="file" asp-for="ProfileImage" id="ProfileImage" 
-                           accept="image/jpeg,image/png,image/gif,image/webp" class="d-none" />
+                           accept="image/jpeg,image/png" class="d-none" />
                     <small class="text-muted d-block mt-2">
-                        <i class="fas fa-info-circle me-1"></i>Auto-converts to WebP (max 5MB)
+                        <i class="fas fa-info-circle me-1"></i>Max 5MB (JPG/PNG only)
                     </small>
                     <span asp-validation-for="ProfileImage" class="text-danger small"></span>
                 </div>

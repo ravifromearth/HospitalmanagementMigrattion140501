@@ -213,11 +213,11 @@ public class ViewProfileModel : PageModel
         }
 
         // Validate file type
-        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
         var extension = Path.GetExtension(profileImage.FileName).ToLowerInvariant();
         if (!allowedExtensions.Contains(extension))
         {
-            ErrorMessage = "Invalid file type. Allowed: JPG, PNG, GIF, WebP.";
+            ErrorMessage = "Invalid file type. Allowed: JPG, PNG.";
             return RedirectToPage(new { type = userType, id = loginId });
         }
 

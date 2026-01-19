@@ -28,4 +28,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Watch Remove="aws-logger-errors.txt" />
+    <Watch Remove="**\aws-logger-errors.txt" />
+    <Watch Remove="logs\**" />
+    <Watch Remove="**\logs\**" />
+  </ItemGroup>
+
 </Project>
