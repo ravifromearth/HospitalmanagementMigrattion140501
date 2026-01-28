@@ -5,11 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HospitalManagement.Web.Middleware;
 
-/// <summary>
-/// Global exception handler middleware
-/// Catches all unhandled exceptions and logs them
-/// Exceptions flow inward → logging happens outward (only in Web layer)
-/// </summary>
+// Exceptions flow inward to outward
 public class GlobalExceptionHandlerMiddleware
 {
     private readonly RequestDelegate _next;

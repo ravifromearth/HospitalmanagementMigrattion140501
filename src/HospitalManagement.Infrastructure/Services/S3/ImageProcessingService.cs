@@ -14,8 +14,8 @@ public class ProcessedImageResult
 {
     public bool Success { get; set; }
     public Stream? ProcessedStream { get; set; }
-    public string ContentType { get; set; } = "image/webp";
-    public string FileExtension { get; set; } = ".webp";
+    public string ContentType { get; set; } = "image/png";
+    public string FileExtension { get; set; } = ".png";
     public long OriginalSize { get; set; }
     public long ProcessedSize { get; set; }
     public int Width { get; set; }

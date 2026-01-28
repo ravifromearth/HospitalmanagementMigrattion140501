@@ -14,8 +14,17 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Configure Serilog with explicit AWS CloudWatch configuration
 // AWS credentials are loaded from ~/.aws/credentials (default credential chain)
-var awsLogGroupName = builder.Configuration["AWS:CloudWatch:LogGroup"] ?? "/hospital-management/application-logs";
-var awsRegion = builder.Configuration["AWS:Region"] ?? "ap-south-1";
+var awsLogGroupName = builder.Configuration["AWS:CloudWatch:LogGroup"];
+if (string.IsNullOrWhiteSpace(awsLogGroupName))
+{
+    awsLogGroupName = "/hospital-management/application-logs";
+}
+
+var awsRegion = builder.Configuration["AWS:Region"];
+if (string.IsNullOrWhiteSpace(awsRegion))
+{
+    awsRegion = "ap-south-1";
+}
 
 // Create AWS CloudWatch sink configuration
 var awsLoggerConfig = new AWS.Logger.AWSLoggerConfig
@@ -169,9 +178,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 // Global exception handler MUST be first to catch all exceptions
-app.UseGlobalExceptionHandler();
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
